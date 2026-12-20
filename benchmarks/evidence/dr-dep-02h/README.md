@@ -10,6 +10,7 @@
 
 ```sh
 python -I benchmarks/run_dr_dep_02h.py --output /tmp/02h.json --audit /tmp/02h.tsv
+python -I benchmarks/audit_dr_dep_02h.py --output /tmp/02h-diagnostics.json
 python -m pytest -q tests/test_dr_dep_02h.py
 ```
 
@@ -57,3 +58,11 @@ python -I benchmarks/prepare_dr_dep_02h.py "$XML_DIR" "$G_DIR/benchmarks"
 - `source_budget` 允许正确乙触发人工复核；`exact_budget` 只认在该乙的双端目标上真实报警。两者用同一条队列，不因知道答案而重排。单题多来源只消耗一个名额。`mean/min/max` 只表示同分打乱后的期望和范围。
 - `clusters` 把同窗、同来源、同一变化区间的正例合并，纯上级变化按前置合并。`all_exact` 要求该组所有甲都命中，`any_exact` 只要求至少一个。不是独立抽样推断。
 - `paired` 比较两窗完全相同的甲，两端都符合才计入；`time_patterns` 要求同一甲三种情景逐位正确、明确，N 还须有双端证据并静默或搁置。`events` 比较旧端事件及明示滚动；`sensitivity` 用三份双端独判分别重算。审计 TSV 保留字段、来源、时间、队列和归因，可从中复核任一计数。
+
+### 补充审计（揭盲后，不参与主评分）
+
+运行上方的 [audit_dr_dep_02h.py](../../audit_dr_dep_02h.py) 从同一组冻结输入重建判定。脚本不读人工改过的 TSV，避免将字符串 `False` 当成真。
+
+- `direct.<层>` 仅看 Scope。`primary` 是原精确命中；`strict` 还要求不依赖上级（D）或 I/V 所需前置全部可见。`lost_under_strict` 列出因此失分的题号。`negative_lead_only_with_one_endpoint` 只列出正文未变、仅前置有差且只找到一端前置的精确范围误报；这不等于已经确认另一端被删除。
+- `negative_partition` 互斥地划分已知负例。若有通知，优先记为精确目标通知，其次为目标来源通知但未获精确分，最后为仅其他来源通知。若没有通知，分为证据齐全的静默或搁置、证据不足的未通知。前三项之和等于主口径误报数，五项之和等于负例数。未知和无取用均不入分母。
+- `timing.<层>.<场景>` 按同一位置配对 Local 与 Event，只比较三种业务情景，排除上位覆盖假设。`gained / lost` 是正例精确命中的增损，负例分解针对 Event。`drop_source` 每次剔除一个被选中的正例来源，报告其余正例分母与两种命中数；不重新排队、不重训、不是交叉验证。没有剩余正例时不计算召回率。

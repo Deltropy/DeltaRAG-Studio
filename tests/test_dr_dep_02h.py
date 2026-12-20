@@ -4,6 +4,7 @@ from copy import deepcopy
 
 import pytest
 
+from benchmarks import audit_dr_dep_02h as post
 from benchmarks import dr_dep_02h_locator as loc
 from benchmarks import prepare_dr_dep_02h as prep
 from benchmarks import run_dr_dep_02h as bench
@@ -470,3 +471,111 @@ def test_released_tie_envelopes_and_workload(replay):
                     for block in (point, precise):
                         assert block["min"] <= block["hits"] <= block["max"]
                         assert block["min"] <= block["mean"] <= block["max"]
+
+
+def test_post_hoc_coverage_never_promotes_an_unresolved_or_missed_alert():
+    for guard in ("I", "V", "D", "?"):
+        for found in (False, True):
+            for fired in (False, True):
+                row = {"vote": "1" + guard + "ONC---", "exact_alert": fired, "covered": found}
+                expected = fired and (guard == "D" or (guard in ("I", "V") and found))
+                assert post.complete(row) == expected
+
+
+def test_post_hoc_negative_priority_counts_each_notification_once():
+    row = {"truth": "N", "alert": True, "state": "alert", "exact_alert": True, "other_alert": True}
+    assert post.negative_origin(row) == "exact_range"
+    assert post.negative_origin(dict(row, exact_alert=False)) == "same_source_not_exact"
+    other = dict(row, state="hold", exact_alert=False)
+    assert post.negative_origin(other) == "other_source_only"
+    with pytest.raises(ValueError, match="unattributed"):
+        post.negative_origin(dict(other, other_alert=False))
+    with pytest.raises(ValueError, match="negative"):
+        post.negative_origin(dict(row, truth="?"))
+
+
+def test_post_hoc_pairing_rejects_missing_duplicate_or_regraded_inputs():
+    row = {
+        "id": "t",
+        "key": "k",
+        "scene": "existing",
+        "panel": "clock",
+        "vote": "1DONCYYY",
+        "doc": A,
+        "truth": "Y",
+        "exact_alert": True,
+        "arm": "Event",
+    }
+    other = dict(row, arm="Local", exact_alert=False)
+    for unmatched in (row, other):
+        with pytest.raises(ValueError, match="unpaired"):
+            post.audit([], [unmatched])
+    with pytest.raises(ValueError, match="unpaired"):
+        post.paired_time([row, row], [other])
+    with pytest.raises(ValueError, match="inconsistent"):
+        post.paired_time([row], [dict(other, truth="N")])
+    scope = dict(row, scene="direct", arm="Scope")
+    with pytest.raises(ValueError, match="duplicate"):
+        post.audit([{"key": "k", "h": {}}], [scope, scope])
+    with pytest.raises(ValueError, match="unpaired"):
+        post.audit([], [scope])
+
+
+def test_post_hoc_diagnostics_keep_votes_ranks_and_denominators(replay):
+    primary, rows = replay
+    _, obs, _, _ = released()
+    before = deepcopy(rows)
+    result = post.audit(obs, rows)
+    assert result == post.audit(obs[::-1], rows[::-1])
+    assert before == rows
+    for panel, sections in primary["panels"].items():
+        for scene, arms in sections.items():
+            if scene == "direct":
+                arm = arms["Scope"]
+                block = result["direct"][panel]
+                assert arm["positive"] == block["positive"]
+                assert arm["exact_tp"] == block["primary"]
+                assert block["primary"] - block["strict"] == len(block["lost_under_strict"])
+            elif scene in bench.TIMES:
+                arm = arms["Event"]
+                block = result["timing"][panel][scene]
+                assert block["full"] == {
+                    "positive": arm["positive"],
+                    "event_exact": arm["exact_tp"],
+                    "local_exact": arms["Local"]["exact_tp"],
+                }
+                delta = arm["exact_tp"] - arms["Local"]["exact_tp"]
+                assert delta == len(block["gained"]) - len(block["lost"])
+            else:
+                assert scene not in result["timing"].get(panel, {})
+                continue
+            partition = block["negative_partition"]
+            ids = [i for group in partition.values() for i in group]
+            assert len(ids) == len(set(ids)) == arm["negative"]
+            assert (
+                sum(len(v) for k, v in partition.items() if not k.endswith("silent")) == arm["fp"]
+            )
+            assert len(partition["verified_silent"]) == (
+                arm["verified_negative_quiet"] + arm["verified_negative_hold"]
+            )
+
+
+def test_post_hoc_single_source_and_incomplete_evidence(replay):
+    _, rows = replay
+    _, obs, _, _ = released()
+    result = post.audit(obs, rows)
+    panels = result["direct"]
+    moved = panels["transfer"]
+    assert (moved["primary"], moved["strict"], moved["positive"]) == (5, 2, 6)
+    assert moved["lost_under_strict"] == ["h124", "h126", "h127"]
+    assert panels["wide"]["negative_lead_only_with_one_endpoint"] == ["h054", "h055", "h059"]
+    broad = panels["return_wide"]["negative_partition"]
+    assert broad["same_source_not_exact"] == ["h085", "h087"]
+    assert broad["exact_range"] == ["h088"]
+    old = result["timing"]["return_time"]["existing"]["negative_partition"]
+    assert old["other_source_only"] == ["h065"]
+    clock = result["timing"]["clock"]["existing"]
+    assert clock["gained"] == ["h045", "h046", "h047", "h048", "h049", "h050", "h052"]
+    assert clock["drop_source"] == {
+        "48 CFR 15.403-4": {"positive": 0, "local_exact": 0, "event_exact": 0}
+    }
