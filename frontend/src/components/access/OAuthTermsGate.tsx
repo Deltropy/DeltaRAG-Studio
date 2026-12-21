@@ -3,6 +3,7 @@ import { api } from "@/api/client";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { useAuthStore } from "@/stores/authStore";
 
 export function OAuthTermsGate({ version }: { version: string }) {
@@ -33,7 +34,7 @@ export function OAuthTermsGate({ version }: { version: string }) {
     <div className="min-h-dvh bg-canvas text-fg">
       <header className="flex h-12 items-center gap-2 border-b border-hairline bg-card px-5 text-sm font-semibold">
         <BrandLogo alt="" className="size-6" />
-        DeltaRAG
+        {PRODUCT_NAME}
       </header>
       <Dialog open>
         <DialogContent

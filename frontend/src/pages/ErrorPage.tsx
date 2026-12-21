@@ -12,6 +12,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Badge, Button } from "@/components/ui/primitives";
 import { useI18n, type MessageKey } from "@/i18n";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -121,7 +122,7 @@ export function ErrorPage({
               className="inline-flex items-center gap-2 text-xs font-semibold tracking-tight text-fg hover:opacity-80 cursor-pointer"
             >
               <BrandLogo className="h-5 w-5" />
-              <span>DeltaRAG Studio</span>
+              <span>{PRODUCT_NAME}</span>
             </button>
             <Badge className="font-mono text-[10px]">HTTP {status}</Badge>
           </div>

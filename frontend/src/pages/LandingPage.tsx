@@ -22,11 +22,12 @@ import { AsciiPrismCanvas } from "@/components/landing/AsciiPrismCanvas";
 import { LandingBenchmarkStats } from "@/components/landing/LandingBenchmarkStats";
 import { OfflineBanner } from "@/components/layout/PwaManager";
 import { APP_VERSION } from "@/components/settings/aboutContent";
-import { BrandLogo } from "@/components/ui/BrandLogo";
+import { BrandLogo, OrganizationLogo } from "@/components/ui/BrandLogo";
 import { LoginSkeleton } from "@/components/ui/LoginSkeleton";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
+import { GITHUB_REPO_URL, ORGANIZATION_NAME, ORGANIZATION_URL, PRODUCT_NAME, PRODUCT_URL } from "@/lib/brand";
 import { TERMS_VERSION } from "@/lib/legal";
 import { loginWithPasskey } from "@/lib/passkey";
 import { cn } from "@/lib/utils";
@@ -447,7 +448,7 @@ export function LandingPage() {
           <div className="relative z-10 flex items-center gap-2.5">
             <BrandLogo className="h-7 w-7" />
             <span className="text-[15px] font-semibold tracking-tight text-fg dark:text-white">
-              DeltaRAG
+              {PRODUCT_NAME}
             </span>
             <span className="rounded-full border border-hairline-strong bg-card/80 px-2 py-0.5 font-mono text-[10px] text-fg-muted dark:border-white/12 dark:bg-white/[0.05] dark:text-neutral-400">
               v{APP_VERSION}
@@ -497,7 +498,7 @@ export function LandingPage() {
           {/* Footer Caption */}
           <div className="relative z-10 flex items-center justify-center text-[11px] text-fg-muted dark:text-neutral-500">
             <a
-              href="https://github.com/DeltaRAG-Studio/DeltaRAG/blob/main/benchmarks/BENCHMARK_REPORT.md"
+              href={`${GITHUB_REPO_URL}/blob/main/benchmarks/BENCHMARK_REPORT.md`}
               target="_blank"
               rel="noreferrer"
               className="underline-offset-2 transition-colors hover:text-fg hover:underline dark:hover:text-neutral-300"
@@ -510,11 +511,11 @@ export function LandingPage() {
         {/* ==================== RIGHT FOREGROUND: Auth Surface ==================== */}
         <main className="relative flex flex-col justify-between px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-10 sm:py-6">
           {/* Top Utility Controls */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 lg:invisible">
-              <BrandLogo className="h-6 w-6" />
-              <span className="text-sm font-semibold tracking-tight text-fg">DeltaRAG</span>
-              <span className="rounded-full border border-hairline bg-sidebar px-1.5 py-0.2 font-mono text-[9.5px] text-fg-muted">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2 lg:invisible">
+              <BrandLogo className="h-6 w-6 shrink-0" />
+              <span className="truncate text-sm font-semibold tracking-tight text-fg">{PRODUCT_NAME}</span>
+              <span className="shrink-0 rounded-full border border-hairline bg-sidebar px-1.5 py-0.2 font-mono text-[9.5px] text-fg-muted">
                 v{APP_VERSION}
               </span>
               <RepositoryStarLink />
@@ -963,8 +964,27 @@ export function LandingPage() {
               </div>
           </div>
 
-          {/* Bottom Legal Links */}
+          {/* Bottom Organization & Legal Links */}
           <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-[11px] text-fg-muted">
+            <a
+              href={ORGANIZATION_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-fg"
+            >
+              <OrganizationLogo className="size-3.5 shrink-0" decorative />
+              <span>{ORGANIZATION_NAME}</span>
+            </a>
+            <span aria-hidden="true" className="opacity-45">·</span>
+            <a
+              href={PRODUCT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-fg"
+            >
+              {PRODUCT_NAME}
+            </a>
+            <span aria-hidden="true" className="opacity-45">·</span>
             <Link to="/legal/terms" className="transition-colors hover:text-fg">
               {t("legal.termsTitle")}
             </Link>

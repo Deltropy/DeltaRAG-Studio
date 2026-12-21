@@ -8,18 +8,25 @@
   <a href="README.es.md">Español</a>
 </p>
 
-<h1 align="center">DeltaRAG</h1>
+<h1 align="center">Delta Studio</h1>
 
 <p align="center">
-  <strong>変化し続ける文書のための「保守優先」ナレッジエンジン</strong>
+  <strong><a href="https://deltropy.com">Deltropy</a> の変化し続ける文書のための「保守優先」ナレッジエンジン</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
+  <img src="https://img.shields.io/github/v/release/Deltropy/DeltaRAG-Studio?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11.5%20--%203.13-3776AB?style=flat-square" alt="Python 3.11.5-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP 対応" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-2563EB?style=flat-square" alt="Apache-2.0" />
+</p>
+
+<p align="center">
+  <a href="https://deltropy.com">Deltropy</a> ·
+  <a href="https://deltropy.com/product/deltarag">製品ページ</a> ·
+  <a href="https://studio.deltropy.com">クラウド</a> ·
+  <a href="https://github.com/Deltropy/DeltaRAG-Studio">GitHub</a>
 </p>
 
 ---
@@ -80,7 +87,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 統合\n+ 目次ツリー加点 + リランク"]
-  Fuse --> Studio["DeltaRAG Studio UI\nAI チャット · 検索検証 · 構造図 · Diff"]
+  Fuse --> Studio["Delta Studio UI\nAI チャット · 検索検証 · 構造図 · Diff"]
   Fuse --> MCP["MCP Server (10 ツール)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -116,7 +123,7 @@ SciFact の論文要旨 40 本をまとめた Markdown 文書を人工的に改�
 - **厳密インクリメンタル差分**：Stage-0 ページスキップ、BLAKE3 コンテンツハッシュ、画像知覚ハッシュおよびアンカー整合により未変更部分を 0 コストで再利用。
 - **3 パーティション二時間軸隔離**：`chunks_active`・`chunks_staged`・`chunks_history` を原子的に分離し、`latest`・`point_in_time`・`timeline_diff` 検索を提供。
 - **マルチモーダル＆マルチプロバイダー**：Alibaba Bailian (DashScope)、ローカル vLLM、OpenAI 互換 API に対応。複数チャットモデルの登録・切替と暗号化キー保存をサポート。
-- **DeltaRAG Studio UI**：AI チャット（ツール実行ログ・図表インライン表示・引用プレビュー）、Treemap / Sunburst 構造ビュー、バージョン推移タイムライン、検索チャネル寄与度可視化。
+- **Delta Studio UI**：AI チャット（ツール実行ログ・図表インライン表示・引用プレビュー）、Treemap / Sunburst 構造ビュー、バージョン推移タイムライン、検索チャネル寄与度可視化。
 - **マルチテナント RBAC とプロフィール管理**：ワークスペース別データ隔離、ワークスペース単位のロール上書き、ロール別設定画面制御、および `/settings/profile`（アバター・自己紹介・パスワード変更）。
 - **MCP 連携**：10 種の標準 MCP ツール（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`）を **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf**、**Codex CLI** へ簡単に接続可能。
 
@@ -131,7 +138,7 @@ pip install deltarag
 deltarag
 ```
 
-既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。同じ wheel は [v0.3.8 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.8) にも付いています。
+既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。同じ wheel は [v0.3.8 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.8) にも付いています。
 
 ### コマンドライン
 
@@ -159,7 +166,7 @@ deltarag kb list
 deltarag logout
 ```
 
-`--host` のない `login` は `https://app.deltarag.org` を使います。`--host` は HTTPS である必要があり、例外は `127.0.0.1`、`localhost`、`::1` です。ブラウザを開くのは対話端末だけです。それ以外は `--api-key` を渡すか `DELTARAG_API_KEY` を設定します。鍵はシステムキーチェーンへ、使えないときは `~/.deltarag/credentials/` のモード `0600` のファイルへ保存します。`contexts.json` には書きません。ログインは現在の context を切り替えません。
+`--host` のない `login` は `https://studio.deltropy.com` を使います。`--host` は HTTPS である必要があり、例外は `127.0.0.1`、`localhost`、`::1` です。ブラウザを開くのは対話端末だけです。それ以外は `--api-key` を渡すか `DELTARAG_API_KEY` を設定します。鍵はシステムキーチェーンへ、使えないときは `~/.deltarag/credentials/` のモード `0600` のファイルへ保存します。`contexts.json` には書きません。ログインは現在の context を切り替えません。
 
 `deltarag serve --port 8080` は引数なしの `deltarag` と同じローカル Studio を、指定したポートで開きます。`--host` は待受アドレスです。`deltarag mcp` はリモートにログインしたあとでもローカルライブラリだけを話します。`deltarag eval CORPUS QUESTIONS` は `./deltarag-eval.json` を書きます。リモートへの書き込みは、このパッケージと同じメジャーとマイナーが必要です。`--allow-version-skew` でその確認を飛ばせます。
 

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_release_allowlist_rejects_other_urls() -> None:
     url = sample_download.pack_url("beir_scifact")
     assert url == (
-        f"https://raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/{sample_download.RELEASE_TAG}/"
+        f"https://raw.githubusercontent.com/Deltropy/DeltaRAG-Studio/{sample_download.RELEASE_TAG}/"
         "release/public-samples/beir_scifact.json"
     )
     assert sample_download.assert_allowed(url) == "beir_scifact"
@@ -26,7 +26,7 @@ def test_release_allowlist_rejects_other_urls() -> None:
         url.replace("https://", "http://"),
         url.replace("raw.githubusercontent.com", "example.com"),
         url + "?raw=1",
-        "https://user:pw@raw.githubusercontent.com/DeltaRAG-Studio/DeltaRAG/v0.2.9/release/public-samples/beir_scifact.json",
+        "https://user:pw@raw.githubusercontent.com/Deltropy/DeltaRAG-Studio/v0.2.9/release/public-samples/beir_scifact.json",
         url.replace("beir_scifact.json", "../secrets.json"),
     ):
         with pytest.raises(SampleFetchError, match="allowlist"):

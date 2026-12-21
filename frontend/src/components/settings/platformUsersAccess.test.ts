@@ -62,8 +62,8 @@ describe("platform users access", () => {
   });
 
   it("names the global scope without borrowing a tenant", () => {
-    expect(translate("zh", "shell.allDeltaRag")).toBe("所有DeltaRAG");
-    expect(translate("en", "shell.allDeltaRag")).toBe("All DeltaRAG");
+    expect(translate("zh", "shell.allDeltaRag")).toBe("所有 Delta Studio");
+    expect(translate("en", "shell.allDeltaRag")).toBe("All Delta Studio");
     for (const locale of ["zh-TW", "de", "fr", "es", "ja"] as const) {
       expect(translate(locale, "shell.allDeltaRag").length).toBeGreaterThan(0);
       expect(translate(locale, "settings.tabUsers").length).toBeGreaterThan(0);
@@ -77,7 +77,7 @@ describe("platform users access", () => {
     expect(headerScopeFor("/settings", "admin")).toBe("platform");
     expect(headerScopeFor("/settings", "member")).toBe("personal");
     expect(headerScopeFor("/kb", "admin")).toBe("workspace");
-    expect(formatDocumentTitle("/settings/users", (key) => translate("zh", key))).toBe("用户 · DeltaRAG Studio");
+    expect(formatDocumentTitle("/settings/users", (key) => translate("zh", key))).toBe("用户 · Delta Studio");
     expect(formatDocumentTitle("/settings/teams", (key) => translate("en", key))).toContain("Team & RBAC");
   });
 

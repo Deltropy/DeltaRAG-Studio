@@ -50,7 +50,7 @@ describe("login first screen", () => {
     expect(html).toContain('data-testid="login-skeleton"');
     expect(html).toContain("skeleton-shimmer");
     expect(html).not.toContain("<form");
-    expect(html).not.toContain("Sign in to DeltaRAG");
+    expect(html).not.toContain("Sign in to Delta Studio");
     expect(html).not.toContain("Initialize platform admin");
   });
 
@@ -64,7 +64,12 @@ describe("login first screen", () => {
     });
     const html = renderLogin("/login?oauth_error=access_denied");
     expect(html).not.toContain('data-testid="login-skeleton"');
-    expect(html).toContain("Sign in to DeltaRAG");
+    expect(html).toContain("Sign in to Delta Studio");
+    expect(html).toContain(">Delta Studio<");
+    expect(html).toContain('href="https://deltropy.com"');
+    expect(html).toContain('href="https://deltropy.com/product/deltarag"');
+    expect(html).toContain('src="/deltropy-logo.svg"');
+    expect(html).toContain('href="https://github.com/Deltropy/DeltaRAG-Studio"');
     expect(html).toContain('type="email"');
     expect(html).toContain("Sign in");
   });
@@ -81,7 +86,7 @@ describe("login first screen", () => {
     expect(html).not.toContain('data-testid="login-skeleton"');
     expect(html).toContain("Initialize platform admin");
     expect(html).toContain("Username");
-    expect(html).not.toContain("Sign in to DeltaRAG");
+    expect(html).not.toContain("Sign in to Delta Studio");
   });
 
   it("defaults to the prism layout and can render the classic layout", () => {
@@ -98,7 +103,7 @@ describe("login first screen", () => {
       demoMode: false,
       demoInfo: {
         enabled: true,
-        workspace_name: "DeltaRAG Live Demo",
+        workspace_name: "Delta Studio Live Demo",
         reset_interval_hours: 6,
         readonly: true,
         max_chat_turns: 30,

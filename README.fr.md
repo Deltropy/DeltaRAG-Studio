@@ -1,15 +1,21 @@
-<h1 align="center">DeltaRAG</h1>
+<h1 align="center">Delta Studio</h1>
 
 <p align="center">
-  <strong>Un moteur de connaissance axé sur la maintenance, pour des documents qui ne cessent d'évoluer</strong>
+  <strong>Un moteur de connaissance axé sur la maintenance par <a href="https://deltropy.com">Deltropy</a>, pour des documents qui ne cessent d'évoluer</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
+  <img src="https://img.shields.io/github/v/release/Deltropy/DeltaRAG-Studio?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11.5%20--%203.13-3776AB?style=flat-square" alt="Python 3.11.5-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP Ready" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-2563EB?style=flat-square" alt="Apache-2.0 License" />
+</p>
+<p align="center">
+  <a href="https://deltropy.com">Deltropy</a> ·
+  <a href="https://deltropy.com/product/deltarag">Produit</a> ·
+  <a href="https://studio.deltropy.com">Cloud</a> ·
+  <a href="https://github.com/Deltropy/DeltaRAG-Studio">GitHub</a>
 </p>
 <p align="center">
   <a href="README.md">English</a> ·
@@ -78,7 +84,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ TOC Tree Boost + Reranker"]
-  Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
+  Fuse --> Studio["Delta Studio UI\nAI Chat · Playground · Treemap · Diff"]
   Fuse --> MCP["MCP Server (10 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -114,7 +120,7 @@ Lors d'une révision simulée d'un document Markdown réunissant 40 résumés d�
 - **Diff incrémental exact** : saut rapide de pages PDF Stage-0 combiné au hachage exact BLAKE3, au hachage perceptuel visuel et à l'alignement d'ancres inter-versions (`reused`, `shifted`, `inserted`, `expired`).
 - **Isolation bi-temporelle à trois partitions** : séparation stricte entre `chunks_active` (actif), `chunks_staged` (dates d'effet futures programmées) et `chunks_history` (versions archivées), prenant en charge les modes `latest`, `point_in_time` et `timeline_diff`.
 - **Multimodal natif & multi-fournisseurs** : prise en charge native d'**Alibaba Cloud Bailian (DashScope)**, **Local vLLM** et des **API compatibles OpenAI** (avec sélection multi-modèles de chat et stockage chiffré des clés API).
-- **Atelier DeltaRAG Studio** :
+- **Atelier Delta Studio** :
   - **Chat IA** : conversation agentique en streaming avec traces d'appels d'outils, blocs de raisonnement repliables, sélecteur multi-modèles, rendu média Markdown en ligne et citations cliquables ouvrant le panneau latéral.
   - **Explorateur de structure interactif (`/tree`)** : vues **Treemap** proportionnelle imbriquée et **Sunburst** concentrique pour la composition des collections, la densité visuelle et les diffs à 4 états.
   - **Atelier Diff (`/diff/:lineageId`)** : chronologie interactive des fragments avec flux delta animés, curseur temporel et comparaison côte à côte des régions visuelles.
@@ -133,7 +139,7 @@ pip install deltarag
 deltarag
 ```
 
-Le service écoute sur `http://127.0.0.1:8000` et enregistre SQLite dans `~/.deltarag`. Un fichier `deltarag.yaml` dans le répertoire courant, ou une variable `DELTARAG_*` déjà définie, conserve son propre stockage et son port. Studio est servi lorsque le paquet contient l’interface construite, ou lorsque `frontend/dist` est présent. La même wheel est jointe à la [version GitHub v0.3.8](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.8).
+Le service écoute sur `http://127.0.0.1:8000` et enregistre SQLite dans `~/.deltarag`. Un fichier `deltarag.yaml` dans le répertoire courant, ou une variable `DELTARAG_*` déjà définie, conserve son propre stockage et son port. Studio est servi lorsque le paquet contient l’interface construite, ou lorsque `frontend/dist` est présent. La même wheel est jointe à la [version GitHub v0.3.8](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.8).
 
 ### Ligne de commande
 
@@ -161,7 +167,7 @@ deltarag kb list
 deltarag logout
 ```
 
-`login` sans `--host` utilise `https://app.deltarag.org`. `--host` doit être en HTTPS, sauf pour `127.0.0.1`, `localhost` et `::1`. Le navigateur ne s’ouvre que dans un terminal interactif. Sinon, passer `--api-key` ou définir `DELTARAG_API_KEY`. La clé va dans le trousseau du système, ou dans un fichier de mode `0600` sous `~/.deltarag/credentials/` si le trousseau est indisponible. Elle n’est pas écrite dans `contexts.json`. La connexion ne change pas le contexte courant.
+`login` sans `--host` utilise `https://studio.deltropy.com`. `--host` doit être en HTTPS, sauf pour `127.0.0.1`, `localhost` et `::1`. Le navigateur ne s’ouvre que dans un terminal interactif. Sinon, passer `--api-key` ou définir `DELTARAG_API_KEY`. La clé va dans le trousseau du système, ou dans un fichier de mode `0600` sous `~/.deltarag/credentials/` si le trousseau est indisponible. Elle n’est pas écrite dans `contexts.json`. La connexion ne change pas le contexte courant.
 
 `deltarag serve --port 8080` est le même Studio local qu’un `deltarag` sans argument, sur le port choisi. `--host` fixe l’adresse d’écoute. `deltarag mcp` parle à la bibliothèque locale même après une connexion distante. `deltarag eval CORPUS QUESTIONS` écrit `./deltarag-eval.json`. Les écritures distantes exigent le même majeur.mineur. `--allow-version-skew` passe outre cette vérification.
 

@@ -116,7 +116,7 @@ def test_remote_search_reports_index_freshness():
     seen: dict = {}
 
     class Client:
-        host = "https://app.deltarag.org"
+        host = "https://studio.deltropy.com"
 
         def call(self, method, path, *, body=None, params=None):
             seen["body"] = body

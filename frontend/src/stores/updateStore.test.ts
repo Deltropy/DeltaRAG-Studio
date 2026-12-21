@@ -11,7 +11,7 @@ const release = {
   release_tag: "v9.0.0",
   release_body: "### Added\n- Available before upgrading",
   has_update: true,
-  release_url: "https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v9.0.0",
+  release_url: "https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v9.0.0",
 };
 
 describe("available release notes", () => {
@@ -37,6 +37,9 @@ describe("available release notes", () => {
     vi.resetModules();
     const fresh = (await import("./updateStore")).useUpdateStore;
     expect(fresh.getState().availableRelease?.release_body).toBe(release.release_body);
+    expect(fresh.getState().availableRelease?.release_url).toBe(
+      "https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v9.0.0",
+    );
   });
 
   it("ignores cached notes recorded by an older installed version", async () => {

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useI18n, type MessageKey } from "@/i18n";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 const ROUTE_TITLES: Array<[RegExp, MessageKey]> = [
   [/^\/overview/, "nav.overview"],
@@ -44,7 +45,7 @@ export function formatDocumentTitle(
   t: (key: MessageKey) => string,
 ): string {
   const key = resolveTitleKey(pathname);
-  return key ? `${t(key)} · DeltaRAG Studio` : "DeltaRAG Studio";
+  return key ? `${t(key)} · ${PRODUCT_NAME}` : PRODUCT_NAME;
 }
 
 function resolveTitleKey(pathname: string): MessageKey | null {

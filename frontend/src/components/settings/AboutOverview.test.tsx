@@ -4,13 +4,23 @@ import { expect, it } from "vitest";
 import { AboutOverview } from "./AboutOverview";
 import { APP_VERSION, releaseNotesFor } from "./aboutContent";
 
-it("links to the project website and shows the packaged release first", () => {
+it("links to Deltropy, product page, and bound GitHub repo while showing the packaged release first", () => {
   const client = new QueryClient();
   const html = renderToStaticMarkup(
     <QueryClientProvider client={client}><AboutOverview /></QueryClientProvider>,
   );
-  expect(html).toContain('href="https://deltarag.org" target="_blank" rel="noopener noreferrer"');
-  expect(html).toContain(">deltarag.org<");
+  expect(html).toContain(">Delta Studio</h2>");
+  expect(html).toContain(">Deltropy</span>");
+  expect(html).toContain('src="/deltropy-logo.svg"');
+  expect(html).toContain('src="/deltropy-logo-dark.svg"');
+  expect(html).toContain('href="https://deltropy.com" target="_blank" rel="noopener noreferrer"');
+  expect(html).toContain(">deltropy.com<");
+  expect(html).toContain('href="https://deltropy.com/product/deltarag" target="_blank" rel="noopener noreferrer"');
+  expect(html).toContain(">deltropy.com/product/deltarag<");
+  expect(html).toContain('href="https://github.com/Deltropy/DeltaRAG-Studio"');
+  expect(html).not.toContain("deltarag.org");
+  expect(html).not.toContain("DeltaRAG Studio");
+  expect(html).not.toContain("DeltaRAG-Studio/DeltaRAG");
   for (const locale of ["en", "zh", "ja"] as const) {
     const notes = releaseNotesFor(locale);
     expect(new Set(notes.map((note) => note.version)).size).toBe(notes.length);

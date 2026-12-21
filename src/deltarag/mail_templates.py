@@ -82,7 +82,7 @@ def _document(
             '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
             f'style="{_CARD_BOX}">'
         ),
-        f'<tr><td style="{_BRAND}">DeltaRAG</td></tr>',
+        f'<tr><td style="{_BRAND}">Delta Studio</td></tr>',
         (
             '<tr><td style="padding:10px 20px 0;">'
             f'<span style="{_STATUS}">{_esc(status)}</span></td></tr>'
@@ -130,16 +130,16 @@ def _code_block(code: str) -> str:
 
 
 def render_smtp_test_email(*, studio_url: str) -> tuple[str, str, str]:
-    subject = "DeltaRAG SMTP test"
-    message = "DeltaRAG delivered this test message using the SMTP settings you entered."
-    text = f"{message}\n\nOpen DeltaRAG Studio: {studio_url}\n"
+    subject = "Delta Studio SMTP test"
+    message = "Delta Studio delivered this test message using the SMTP settings you entered."
+    text = f"{message}\n\nOpen Delta Studio: {studio_url}\n"
     url = _esc(studio_url)
     html_body = _document(
         title=subject,
         status="Test message",
         heading="SMTP delivery works",
         body=message,
-        extra=_button(url, "Open DeltaRAG Studio") + _link_note(url),
+        extra=_button(url, "Open Delta Studio") + _link_note(url),
         footer="You can return to Settings to save your SMTP configuration.",
     )
     return subject, text, html_body
@@ -147,10 +147,10 @@ def render_smtp_test_email(*, studio_url: str) -> tuple[str, str, str]:
 
 def render_verification_email(*, username: str, verify_url: str) -> tuple[str, str, str]:
     safe_name = username.strip() or "there"
-    subject = "Confirm your email for DeltaRAG"
+    subject = "Confirm your email for Delta Studio"
     text = (
         f"Hi {safe_name},\n\n"
-        "Confirm your email address to finish creating your DeltaRAG account.\n\n"
+        "Confirm your email address to finish creating your Delta Studio account.\n\n"
         f"{verify_url}\n\n"
         "This link expires in 24 hours. If you did not create an account, you can ignore this message.\n"
     )
@@ -165,7 +165,7 @@ def render_verification_email(*, username: str, verify_url: str) -> tuple[str, s
         ),
         extra=_button(url, "Verify email") + _link_note(url),
         footer=(
-            "You received this because someone used this address to register for DeltaRAG. "
+            "You received this because someone used this address to register for Delta Studio. "
             "If that was not you, ignore this email."
         ),
     )
@@ -174,10 +174,10 @@ def render_verification_email(*, username: str, verify_url: str) -> tuple[str, s
 
 def render_reset_email(*, username: str, code: str) -> tuple[str, str, str]:
     safe_name = username.strip() or "there"
-    subject = "Your DeltaRAG sign-in code"
+    subject = "Your Delta Studio sign-in code"
     text = (
         f"Hi {safe_name},\n\n"
-        f"Your DeltaRAG code is {code}. It expires in 10 minutes.\n\n"
+        f"Your Delta Studio code is {code}. It expires in 10 minutes.\n\n"
         "If you did not ask to reset your password, you can ignore this message.\n"
     )
     html_body = _document(
@@ -199,7 +199,7 @@ def render_reset_email(*, username: str, code: str) -> tuple[str, str, str]:
 
 
 def render_invite_email(*, workspace: str, invite_url: str, role: str) -> tuple[str, str, str]:
-    subject = f"You are invited to {workspace} on DeltaRAG"
+    subject = f"You are invited to {workspace} on Delta Studio"
     text = (
         f"You have been invited to the {workspace} workspace as {role}.\n\n"
         f"Accept the invitation:\n{invite_url}\n\n"

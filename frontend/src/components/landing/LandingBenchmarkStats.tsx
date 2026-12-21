@@ -9,12 +9,13 @@ import {
   DialogTitle,
 } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
+import { GITHUB_REPO_URL } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 const REPORT_URL =
-  "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/main/benchmarks/BENCHMARK_REPORT.md";
+  `${GITHUB_REPO_URL}/blob/main/benchmarks/BENCHMARK_REPORT.md`;
 const STRUCTURE_REPORT_URL =
-  "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/main/docs/EXP8B_HYBRID_V2_2026-12-09.md";
+  `${GITHUB_REPO_URL}/blob/main/docs/EXP8B_HYBRID_V2_2026-12-09.md`;
 
 type Study = {
   id: string;

@@ -10,9 +10,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Switch } from "@/components/ui/Switch";
-import { BrandLogo } from "@/components/ui/BrandLogo";
+import { BrandLogo, OrganizationLogo } from "@/components/ui/BrandLogo";
 import { Badge, Button } from "@/components/ui/primitives";
 import { toBcp47Locale, useI18n, type Locale } from "@/i18n";
+import { ORGANIZATION_NAME, ORGANIZATION_URL, PRODUCT_NAME, PRODUCT_URL } from "@/lib/brand";
 import { usePwaStore } from "@/stores/pwaStore";
 import { useUpdateStore } from "@/stores/updateStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -60,7 +61,13 @@ export function AboutOverview() {
             <BrandLogo className="size-8" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight text-fg">DeltaRAG Studio</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold tracking-tight text-fg">{PRODUCT_NAME}</h2>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-sidebar/70 px-2 py-0.5 text-[11px] font-medium text-fg-secondary">
+                <OrganizationLogo className="size-3.5 shrink-0" decorative />
+                <span>{ORGANIZATION_NAME}</span>
+              </span>
+            </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge className="font-mono">v{APP_VERSION}</Badge>
               <Badge className="font-mono">Apache-2.0</Badge>
@@ -79,13 +86,23 @@ export function AboutOverview() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="https://deltarag.org"
+            href={ORGANIZATION_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card/80 px-3 text-xs font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
           >
-            <Globe className="size-3.5" aria-hidden="true" />
-            deltarag.org
+            <OrganizationLogo className="size-3.5 shrink-0" decorative />
+            deltropy.com
+            <ArrowUpRight className="size-3 opacity-70" aria-hidden="true" />
+          </a>
+          <a
+            href={PRODUCT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card/80 px-3 text-xs font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
+          >
+            <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+            deltropy.com/product/deltarag
             <ArrowUpRight className="size-3 opacity-70" aria-hidden="true" />
           </a>
           <RepositoryStarLink detailed />

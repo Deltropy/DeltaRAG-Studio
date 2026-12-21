@@ -1,4 +1,4 @@
-/* DeltaRAG Studio Service Worker */
+/* Delta Studio Service Worker */
 const SW_VERSION = "__DELTARAG_SW_VERSION__";
 const SHELL_CACHE = `deltarag-shell-${SW_VERSION}`;
 const ASSET_CACHE = `deltarag-assets-${SW_VERSION}`;
@@ -9,6 +9,8 @@ const PRECACHE_URLS = [
   "/offline.html",
   "/manifest.webmanifest",
   "/deltarag-logo.svg",
+  "/deltropy-logo.svg",
+  "/deltropy-logo-dark.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
 ];
@@ -117,7 +119,8 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/icons/") ||
     url.pathname === "/manifest.webmanifest" ||
-    url.pathname.startsWith("/deltarag-")
+    url.pathname.startsWith("/deltarag-") ||
+    url.pathname.startsWith("/deltropy-")
   ) {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async (cache) => {

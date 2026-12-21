@@ -8,18 +8,25 @@
   <a href="README.es.md">Español</a>
 </p>
 
-<h1 align="center">DeltaRAG</h1>
+<h1 align="center">Delta Studio</h1>
 
 <p align="center">
-  <strong>維護優先的知識引擎：為持續修訂的文件而設計</strong>
+  <strong><a href="https://deltropy.com">Deltropy</a> 維護優先的知識引擎：為持續修訂的文件而設計</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
+  <img src="https://img.shields.io/github/v/release/Deltropy/DeltaRAG-Studio?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11.5%20--%203.13-3776AB?style=flat-square" alt="Python 3.11.5-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="支援 MCP" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-2563EB?style=flat-square" alt="Apache-2.0 授權" />
+</p>
+
+<p align="center">
+  <a href="https://deltropy.com">Deltropy 官網</a> ·
+  <a href="https://deltropy.com/product/deltarag">產品頁面</a> ·
+  <a href="https://studio.deltropy.com">官方雲端</a> ·
+  <a href="https://github.com/Deltropy/DeltaRAG-Studio">GitHub</a>
 </p>
 
 ---
@@ -80,7 +87,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 融合\n+ 目錄樹加權 + 精排"]
-  Fuse --> Studio["DeltaRAG Studio 工作台\nAI 對話 · 檢索測試 · 結構檢視 · 變更台"]
+  Fuse --> Studio["Delta Studio 工作台\nAI 對話 · 檢索測試 · 結構檢視 · 變更台"]
   Fuse --> MCP["MCP Server (10 項工具)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -116,7 +123,7 @@ flowchart LR
 - **精確增量差分**：Stage-0 PDF 頁流預略過結合 BLAKE3 精確雜湊、感知圖像雜湊與跨版本錨點對齊（`reused` / `shifted` / `inserted` / `expired`）。
 - **三分區雙時態隔離**：`chunks_active`、`chunks_staged` 與 `chunks_history` 原子隔離，原生支援 `latest`、`point_in_time` 與 `timeline_diff` 檢索模式。
 - **原生多模態與多供應商**：支援**阿里百煉（DashScope）**、**本機 vLLM** 與 **OpenAI 相容介面**，可設定多組對話模型並加密儲存 API 金鑰。
-- **DeltaRAG Studio 工作台**：涵蓋 AI 對話（含工具軌跡、內嵌媒體與側欄文件引用預覽）、互動式目錄面積圖（Treemap）與環形圖（Sunburst）、跨版本演化軌跡與多通道召回歸因分析。
+- **Delta Studio 工作台**：涵蓋 AI 對話（含工具軌跡、內嵌媒體與側欄文件引用預覽）、互動式目錄面積圖（Treemap）與環形圖（Sunburst）、跨版本演化軌跡與多通道召回歸因分析。
 - **多租戶 RBAC 與個人資料**：工作區級資料隔離、分區角色覆寫（`admin` / `member` / `viewer` / `pending`）、依角色控管設定頁子路由以及 `/settings/profile` 頭像/簡介/密碼管理。
 - **MCP 生態整合**：內建 10 項 MCP 工具（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一鍵串接 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 與 **Codex CLI**，並支援聚合外部 MCP 服務與自訂 Skills。
 
@@ -131,7 +138,7 @@ pip install deltarag
 deltarag
 ```
 
-預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。同一個 wheel 也附在 [v0.3.8 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.8)。
+預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。同一個 wheel 也附在 [v0.3.8 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.8)。
 
 ### 使用命令列
 
@@ -159,7 +166,7 @@ deltarag kb list
 deltarag logout
 ```
 
-不帶 `--host` 的 `login` 使用 `https://app.deltarag.org`。`--host` 必須是 HTTPS，`127.0.0.1`、`localhost` 和 `::1` 除外。只有互動式終端會開啟瀏覽器，否則傳入 `--api-key` 或設定 `DELTARAG_API_KEY`。金鑰放在系統鑰匙圈；沒有鑰匙圈時，寫到 `~/.deltarag/credentials/` 下權限為 `0600` 的檔案。金鑰不會寫進 `contexts.json`。登入不會切換目前的 context。
+不帶 `--host` 的 `login` 使用 `https://studio.deltropy.com`。`--host` 必須是 HTTPS，`127.0.0.1`、`localhost` 和 `::1` 除外。只有互動式終端會開啟瀏覽器，否則傳入 `--api-key` 或設定 `DELTARAG_API_KEY`。金鑰放在系統鑰匙圈；沒有鑰匙圈時，寫到 `~/.deltarag/credentials/` 下權限為 `0600` 的檔案。金鑰不會寫進 `contexts.json`。登入不會切換目前的 context。
 
 `deltarag serve --port 8080` 與不帶參數的 `deltarag` 一樣，在本機開啟 Studio，並改用指定的連接埠。`--host` 設定監聽位址。`deltarag mcp` 即使已經登入遠端，也只連接本機庫。`deltarag eval CORPUS QUESTIONS` 寫出 `./deltarag-eval.json`。遠端寫入要求主版本和次版本與本套件一致，可以用 `--allow-version-skew` 跳過這個檢查。
 

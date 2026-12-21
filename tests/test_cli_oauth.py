@@ -74,7 +74,7 @@ def test_token_exchange_names_the_cli(tmp_path: Path, monkeypatch) -> None:
     from deltarag.cli.oauth import exchange
 
     payload = exchange(
-        "https://app.deltarag.org",
+        "https://studio.deltropy.com",
         code="c",
         verifier="v",
         redirect_uri="http://127.0.0.1:9/callback",
@@ -91,7 +91,7 @@ def test_edge_block_is_named_in_the_login_error() -> None:
     class _Denied(urllib.error.HTTPError):
         def __init__(self) -> None:
             super().__init__(
-                "https://app.deltarag.org/api/v1/oauth/cli/token",
+                "https://studio.deltropy.com/api/v1/oauth/cli/token",
                 403,
                 "Forbidden",
                 hdrs=None,

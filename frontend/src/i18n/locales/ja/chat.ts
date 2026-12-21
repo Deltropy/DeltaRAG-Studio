@@ -122,7 +122,7 @@ export const jaChat = {
   "skills.saveBtn": "スキルを保存",
   "skills.customEmpty": "カスタムスキルはまだありません。YAML フロントマター付きの標準 SKILL.md をアップロードするか、その場で作成してください。",
   "skills.builtinTitle": "組み込みスキル",
-  "skills.builtinSub": "AI チャットの入力欄で使える、あらかじめ入っている DeltaRAG のエージェントスキルです。",
+  "skills.builtinSub": "AI チャットの入力欄で使える、あらかじめ入っている Delta Studio のエージェントスキルです。",
   "skills.builtinBadge": "組み込み",
   "skills.addedToast": "スキル「{name}」を作成しました",
   "skills.uploadedToast": "スキル「{name}」を取り込みました",

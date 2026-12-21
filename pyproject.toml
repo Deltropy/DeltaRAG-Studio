@@ -1,7 +1,7 @@
 [project]
 name = "deltarag"
 version = "0.3.8"
-description = "DeltaRAG — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
+description = "Delta Studio by Deltropy — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
 readme = "README.md"
 requires-python = ">=3.11.5,<3.14"
 license = { text = "Apache-2.0" }
@@ -29,9 +29,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/DeltaRAG-Studio/DeltaRAG"
-Repository = "https://github.com/DeltaRAG-Studio/DeltaRAG"
-Issues = "https://github.com/DeltaRAG-Studio/DeltaRAG/issues"
+Homepage = "https://deltropy.com/product/deltarag"
+Organization = "https://deltropy.com"
+Repository = "https://github.com/Deltropy/DeltaRAG-Studio"
+Issues = "https://github.com/Deltropy/DeltaRAG-Studio/issues"
+Cloud = "https://studio.deltropy.com"
 
 [project.optional-dependencies]
 postgres = [
