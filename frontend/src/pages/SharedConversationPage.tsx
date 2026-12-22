@@ -10,6 +10,7 @@ import { OfflineBanner } from "@/components/layout/PwaManager";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { Badge, Button } from "@/components/ui/primitives";
 import { useI18n } from "@/i18n";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { cn, formatDateTime } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -65,7 +66,7 @@ export function SharedConversationPage() {
           <div className="flex min-w-0 items-center gap-3">
             <Link to={currentUser ? "/overview" : "/login"} className="inline-flex items-center gap-2">
               <BrandLogo className="h-6 w-6" />
-              <span className="text-sm font-semibold tracking-tight">DeltaRAG</span>
+              <span className="text-sm font-semibold tracking-tight">{PRODUCT_NAME}</span>
             </Link>
             <span className="hidden h-4 w-px bg-hairline sm:block" />
             <span className="hidden items-center gap-1.5 text-xs text-fg-muted sm:flex">
@@ -164,7 +165,7 @@ export function SharedConversationPage() {
                 >
                   <div className="mb-2 flex items-center gap-2 text-[11px] text-fg-muted">
                     <span className="font-medium text-fg-secondary">
-                      {message.role === "user" ? (locale === "zh" ? "提问" : "Question") : "DeltaRAG"}
+                      {message.role === "user" ? (locale === "zh" ? "提问" : "Question") : PRODUCT_NAME}
                     </span>
                     {message.model && <span className="font-mono">{message.model}</span>}
                   </div>

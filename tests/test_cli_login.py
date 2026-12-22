@@ -29,20 +29,38 @@ def test_login_keeps_the_local_context_and_hides_the_key(tmp_path, monkeypatch, 
     monkeypatch.setattr("deltarag.cli.main._revoke_remote", lambda host, key: True)
 
     cloud = _json(capsys, main(["--json", "login", "--api-key", _KEY]))
-    assert cloud["host"] == OFFICIAL_CLOUD_HOST
+    assert OFFICIAL_CLOUD_HOST == "https://studio.deltropy.com"
+    assert cloud["host"] == "https://studio.deltropy.com"
     assert cloud["context"] == ""
     assert _json(capsys, main(["context", "show", "--json"]))["context"]["name"] == "local"
     identity = _json(capsys, main(["whoami", "--json"]))
     assert identity["kind"] == "local"
-    assert identity["cloud_host"] == OFFICIAL_CLOUD_HOST
+    assert identity["cloud_host"] == "https://studio.deltropy.com"
     assert identity["cloud_key_prefix"] == "dr_a…"
     assert _KEY not in json.dumps(identity)
+    manual = _json(capsys, main(["man", "--json"]))
+    assert "https://studio.deltropy.com" in manual["manual"]
     printed = _json(capsys, main(["--json", "mcp", "--print-config"]))
     assert printed["transport"] == "stdio"
     assert "url" not in printed
     _json(capsys, main(["--json", "logout"]))
     assert main(["login", "--host", "http://kb.example.test", "--api-key", _KEY]) == 1
     assert "https" in capsys.readouterr().err
+
+    explicit_legacy = _json(capsys, main([
+        "--host", "https://app.deltarag.org", "--json", "login", "--api-key", _KEY,
+    ]))
+    assert explicit_legacy["host"] == "https://app.deltarag.org"
+    _json(capsys, main(["--host", "https://app.deltarag.org", "--json", "logout"]))
+
+    _json(capsys, main(["context", "create", "corp", "--host", "https://corp.example.test", "--json"]))
+    _json(capsys, main(["context", "use", "corp", "--json"]))
+    corp_login = _json(capsys, main(["--json", "login", "--api-key", _KEY]))
+    assert corp_login["host"] == "https://corp.example.test"
+    assert corp_login["context"] == "corp"
+    _json(capsys, main(["--json", "logout"]))
+    _json(capsys, main(["context", "use", "local", "--json"]))
+    _json(capsys, main(["context", "delete", "corp", "--json"]))
 
     logged = _json(capsys, main([
         "--host", "https://kb.example.test", "--json", "login", "--api-key", _KEY,

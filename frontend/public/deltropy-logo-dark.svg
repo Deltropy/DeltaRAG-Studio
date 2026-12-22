@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="564 40 400 400" width="400" height="400" role="img" aria-label="Deltropy">
+  <g fill="#f4f7ff">
+    <path d="M752 90H820C898 90 959 153 959 230V249C959 326 899 390 821 390H748C728 390 728 361 748 361H755C767 361 776 352 776 340V323Q776 313 786 313H821C857 313 884 283 884 246V234C884 197 857 167 821 167H786Q776 167 776 157V147C776 135 767 126 755 126H752A18 18 0 0 1 752 90Z"/>
+    <circle cx="795" cy="197" r="19"/>
+    <circle cx="795" cy="242" r="19"/>
+    <circle cx="795" cy="287" r="19"/>
+    <circle cx="751.5" cy="154" r="18.5"/>
+    <circle cx="751.5" cy="199" r="18.5"/>
+    <circle cx="751.5" cy="244" r="18.5"/>
+    <circle cx="751.5" cy="289" r="18.5"/>
+    <circle cx="751.5" cy="333" r="18.5"/>
+    <circle cx="709" cy="106" r="14.6"/>
+    <circle cx="708.5" cy="154" r="14"/>
+    <circle cx="708.5" cy="200.5" r="14"/>
+    <circle cx="701.5" cy="246.5" r="13.7"/>
+    <circle cx="708.5" cy="291" r="14"/>
+    <circle cx="708" cy="346" r="14"/>
+    <circle cx="674.5" cy="125" r="8.7"/>
+    <circle cx="641" cy="170" r="8.7"/>
+    <circle cx="652.5" cy="218.5" r="7.5"/>
+    <circle cx="669" cy="270" r="7.5"/>
+    <circle cx="673.5" cy="314.5" r="11"/>
+    <circle cx="673" cy="367" r="9.5"/>
+  </g>
+  <g fill="#589bff">
+    <circle cx="639.5" cy="96.5" r="9.2"/>
+    <circle cx="608" cy="150" r="7.2"/>
+    <circle cx="675" cy="181" r="10.8"/>
+    <circle cx="576" cy="205" r="7.4"/>
+    <circle cx="621" cy="243.5" r="10.5"/>
+    <circle cx="589" cy="295" r="7"/>
+    <circle cx="641.5" cy="291" r="7.5"/>
+    <circle cx="627" cy="338" r="9.2"/>
+  </g>
+</svg>

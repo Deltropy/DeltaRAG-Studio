@@ -80,7 +80,7 @@ $imageState = Join-Path $dataDirAbs ".deployment-image"
 $versionState = Join-Path $dataDirAbs ".deployment-version"
 $logFile = Join-Path $dataDirAbs "autoupdate.log"
 $lockFile = Join-Path $dataDirAbs ".autoupdate.lock"
-$releaseRepo = if ($env:DELTARAG_RELEASE_REPO) { $env:DELTARAG_RELEASE_REPO } else { "DeltaRAG-Studio/DeltaRAG" }
+$releaseRepo = if ($env:DELTARAG_RELEASE_REPO) { $env:DELTARAG_RELEASE_REPO } else { "Deltropy/DeltaRAG-Studio" }
 $doclingServeImage = "ghcr.io/docling-project/docling-serve:v1.41.0"
 $slug = ("$mode-" + ($DataDir -replace '^\./', '')).ToLowerInvariant() -replace '[^a-z0-9]+', '-' -replace '^-|-$', ''
 $taskName = "DeltaRAG-AutoUpdate-$slug"
@@ -283,7 +283,7 @@ if ($DisableAutoUpdate) {
 
 if ($AutoUpdate) {
   $argStr = Get-TickArgs
-  Write-Host "DeltaRAG Auto-Update Setup (Windows Task Scheduler)"
+  Write-Host "Delta Studio Auto-Update Setup (Windows Task Scheduler)"
   Write-Host "  Mode:       $mode (data: $dataDirAbs)"
   Write-Host "  Task name:  $taskName"
   Write-Host "  Schedule:   at logon + every $IntervalMinutes minute(s)"
@@ -292,7 +292,7 @@ if ($AutoUpdate) {
   Write-Host ""
   Write-Host "This will register a persistent Windows Scheduled Task that pulls new GitHub Releases and restarts the container."
   if (-not $Yes) {
-    $ans = Read-Host "Allow DeltaRAG to install this background auto-update task? [y/N]"
+    $ans = Read-Host "Allow Delta Studio to install this background auto-update task? [y/N]"
     if ($ans -notin @("y", "Y", "yes", "YES")) {
       Write-Host "Cancelled. No scheduled task was installed."
       exit 0
@@ -445,11 +445,11 @@ try {
 if ($Full -and $Components) { Set-Content -Encoding ascii -Path $componentState -Value $Components }
 
 if ($Proxy -eq "caddy") {
-  Write-Host "DeltaRAG is ready. Open https://$env:DELTARAG_DOMAIN."
+  Write-Host "Delta Studio is ready. Open https://$env:DELTARAG_DOMAIN."
 } elseif ($Proxy -eq "nginx") {
-  Write-Host "DeltaRAG is ready behind Nginx."
+  Write-Host "Delta Studio is ready behind Nginx."
 } else {
-  Write-Host "DeltaRAG is ready on port $Port. Open http://localhost:$Port"
+  Write-Host "Delta Studio is ready on port $Port. Open http://localhost:$Port"
 }
 Write-Host "Mode: $mode | data: $dataDirAbs"
 if (-not $Demo -and (Test-Path $deployEnv)) {

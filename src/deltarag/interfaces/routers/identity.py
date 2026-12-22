@@ -466,7 +466,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         )
         return {
             "challenge": challenge,
-            "rp": {"name": "DeltaRAG", "id": _rp_id(origin)},
+            "rp": {"name": "Delta Studio", "id": _rp_id(origin)},
             "user": {
                 "id": b64url_encode(user["user_id"].encode("utf-8")),
                 "name": user["email"],

@@ -31,7 +31,7 @@ def _datasets_dir() -> Path:
 DATASETS_DIR = _datasets_dir()
 
 
-BUILTIN_SOURCE_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG/blob/main/src/deltarag/engine/public_samples.py"
+BUILTIN_SOURCE_URL = "https://github.com/Deltropy/DeltaRAG-Studio/blob/main/src/deltarag/engine/public_samples.py"
 CATALOG = {
     **FILE_BACKED_CATALOG,
     "dynamic_sla_policy": (

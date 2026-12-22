@@ -1,6 +1,6 @@
 # 企业工作区 OIDC 单点登录（预览）
 
-DeltaRAG Studio 是 OIDC 客户端，企业自行部署或选用身份提供商（IdP）。
+Delta Studio 是 OIDC 客户端，企业自行部署或选用身份提供商（IdP）。
 每个 Enterprise 工作区可选配一个 IdP；默认关闭，不替代原有密码、Passkey 或平台 OAuth。
 
 ## 管理员接入

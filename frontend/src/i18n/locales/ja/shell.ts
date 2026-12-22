@@ -211,7 +211,7 @@ export const jaShell = {
   "docs.unitText": "テキスト",
   "docs.unitVisual": "ビジュアル",
   "shell.platformScope": "プラットフォーム設定",
-  "shell.allDeltaRag": "すべてのDeltaRAG",
+  "shell.allDeltaRag": "すべての Delta Studio",
   "nav.overviewShort": "ホーム",
   "nav.chatShort": "チャット",
   "nav.kbShort": "ベース",

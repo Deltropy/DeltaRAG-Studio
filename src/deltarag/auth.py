@@ -575,7 +575,7 @@ class RBACManager:
     async def ensure_demo_accounts(
         self,
         *,
-        workspace_name: str = "DeltaRAG Live Demo",
+        workspace_name: str = "Delta Studio Live Demo",
         viewer_email: str = "demo@deltarag.local",
         viewer_name: str = "Demo Visitor",
     ) -> dict[str, Any]:
@@ -591,7 +591,7 @@ class RBACManager:
                     (t for t in state["tenants"] if t["tenant_id"] == "default"),
                     state["tenants"][0],
                 )
-                default_tenant["name"] = workspace_name.strip()[:60] or "DeltaRAG Live Demo"
+                default_tenant["name"] = workspace_name.strip()[:60] or "Delta Studio Live Demo"
 
             state["allow_open_signup"] = False
             state["default_signup_role"] = "viewer"
@@ -1757,7 +1757,7 @@ class RBACManager:
         if scope := sess.get("sso_workspace_id"):
             tenant = next((t for t in state["tenants"] if t["tenant_id"] == scope), None)
             if not allow_workspace_sso or not self._sso_workspace_current(state, sess, target, tenant):
-                raise PermissionError("Sign in with your existing DeltaRAG account to continue.")
+                raise PermissionError("Sign in with your existing Delta Studio account to continue.")
         return target
 
     @staticmethod

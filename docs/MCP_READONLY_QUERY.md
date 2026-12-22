@@ -1,6 +1,6 @@
 # 外部 MCP 客户端只读查询
 
-DeltaRAG Studio 的 `/mcp` 使用 Streamable HTTP。服务或 Agent 可以用工作区 API Key
+Delta Studio 的 `/mcp` 使用 Streamable HTTP。服务或 Agent 可以用工作区 API Key
 检索知识库，无需登录会话。Key 的授权上限由创建者当前账户类型、工作区角色及资源策略共同决定。
 
 ## 创建只读密钥

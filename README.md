@@ -1,15 +1,21 @@
-<h1 align="center">DeltaRAG</h1>
+<h1 align="center">Delta Studio</h1>
 
 <p align="center">
-  <strong>A maintenance-first knowledge engine for documents that keep changing</strong>
+  <strong>A maintenance-first knowledge engine by <a href="https://deltropy.com">Deltropy</a> for documents that keep changing</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
+  <img src="https://img.shields.io/github/v/release/Deltropy/DeltaRAG-Studio?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11.5%20--%203.13-3776AB?style=flat-square" alt="Python 3.11.5-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="MCP Ready" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-2563EB?style=flat-square" alt="Apache-2.0 License" />
+</p>
+<p align="center">
+  <a href="https://deltropy.com">Deltropy</a> ·
+  <a href="https://deltropy.com/product/deltarag">Product</a> ·
+  <a href="https://studio.deltropy.com">Cloud</a> ·
+  <a href="https://github.com/Deltropy/DeltaRAG-Studio">GitHub</a>
 </p>
 <p align="center">
   <strong>English</strong> ·
@@ -78,7 +84,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ Merkle TOC & Routed Search + Reranker"]
-  Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
+  Fuse --> Studio["Delta Studio UI\nAI Chat · Playground · Treemap · Diff"]
   Fuse --> MCP["MCP Server (10 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -132,13 +138,13 @@ See the dynamic benchmark specification in [LivingDocBench Spec](docs/LIVINGDOCB
 - **Model pool and per-KB bindings**: configure several embedding, rerank, and chat models from different vendors, then bind each knowledge base to its own models and vector width (PostgreSQL `pgvector` schema currently caps stored vector width at `1024` dimensions). Bases that already hold vectors lock their embedding model, and multimodal bases require vision-capable models.
 - **Model catalogue**: a curated baseline with embedding widths and vision support, enriched live from models.dev and OpenRouter (context, modalities, reasoning), importable into the pool in one click.
 - **Native Multimodal & Multi-Provider**: First-class support for **Alibaba Cloud Bailian (DashScope)**, **Jina AI** (`jina-embeddings-v4`, `jina-embeddings-v3`, `jina-reranker-m0`, `jina-reranker-v3.5/v3`), **Local vLLM**, **Ollama**, and **OpenAI-compatible APIs** (with multi-chat-model selection and encrypted API key storage).
-- **DeltaRAG Studio Workbench**:
+- **Delta Studio Workbench**:
   - **AI Chat**: Agentic streaming chat with tool-calling traces, collapsible reasoning blocks, multi-model switcher, inline Markdown media rendering, and clickable side-panel document citations.
   - **Interactive Structure Explorer (`/tree`)**: Nested proportional **Treemap** and concentric **Sunburst** views for collection composition, visual-region density, and 4-state version diffs.
   - **Diff Workbench (`/diff/:lineageId`)**: Interactive version chunk timeline with animated delta flows, scrubber, and visual region side-by-side comparison.
   - **Retrieval Playground (`/playground`)**: Live multi-channel recall & stacked score-attribution breakdown across Text Vector, Visual Multimodal, and BM25 channels.
 - **Multi-Tenant RBAC, Optional PostgreSQL RLS & Profile Management**: Logical workspace isolation for collections and conversations, per-workspace role overrides (`admin` / `member` / `viewer` / `pending`), optional 19-table PostgreSQL Row-Level Security (`DELTARAG_POSTGRES_RLS_ENABLED=true`, [RLS design](docs/POSTGRES_RLS_DESIGN.md)), role-gated settings routes, direct member management, and personal profile/avatar/password controls (`/settings/profile`).
-- **Knowledge bases, chat, and updates**: `/kb` manages the current workspace's knowledge bases, including the creator, rename, description, and delete. Sidebar Chat lists recent conversations by time and can rename or delete them. The chat page exports the open thread as TXT, JSON, or Markdown. **Settings → About** checks [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) for a newer version.
+- **Knowledge bases, chat, and updates**: `/kb` manages the current workspace's knowledge bases, including the creator, rename, description, and delete. Sidebar Chat lists recent conversations by time and can rename or delete them. The chat page exports the open thread as TXT, JSON, or Markdown. **Settings → About** checks [GitHub Releases](https://github.com/Deltropy/DeltaRAG-Studio/releases) for a newer version.
 - **Command line**: `deltarag` manages a local library or a remote server with `kb`, `doc`, `search`, `sync`, `context`, `login`, `mcp`, and `eval`. It uses the same version as the service. `pip install deltarag` is the install command.
 - **MCP Ecosystem**: Built-in 10-tool MCP server (`list_collections`, `list_files`, `search_latest`, `routed_search`, `time_travel_search`, `compare_versions`, `browse_doc_tree`, `upsert_document`, `delete_document`, `web_fetch`) with one-click setup for **Grok Build**, **Claude Desktop**, **Claude Code**, **VS Code**, **Windsurf**, and **Codex CLI**, plus external MCP server aggregation and custom Skills.
 - **Enterprise workspace SSO (Preview)**: Add optional OIDC login with a customer-managed identity provider. Existing accounts link explicitly; new accounts require an invitation. [Set up enterprise SSO](docs/ENTERPRISE_OIDC.md)
@@ -158,7 +164,7 @@ pip install deltarag
 deltarag
 ```
 
-This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists. The same wheel is also attached to the [v0.3.8 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.8).
+This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists. The same wheel is also attached to the [v0.3.8 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.8).
 
 ### Use the command line
 
@@ -186,7 +192,7 @@ deltarag kb list
 deltarag logout
 ```
 
-`login` without `--host` uses `https://app.deltarag.org`. `--host` must be HTTPS except for `127.0.0.1`, `localhost`, and `::1`. A browser opens only in an interactive terminal. Otherwise pass `--api-key` or set `DELTARAG_API_KEY`. The key is stored in the system keychain, or in a mode `0600` file under `~/.deltarag/credentials/` when the keychain is unavailable. It is not written into `contexts.json`. Login does not change the current context.
+`login` without `--host` uses `https://studio.deltropy.com`. `--host` must be HTTPS except for `127.0.0.1`, `localhost`, and `::1`. A browser opens only in an interactive terminal. Otherwise pass `--api-key` or set `DELTARAG_API_KEY`. The key is stored in the system keychain, or in a mode `0600` file under `~/.deltarag/credentials/` when the keychain is unavailable. It is not written into `contexts.json`. Login does not change the current context.
 
 `deltarag serve --port 8080` is the same local Studio as a bare `deltarag`, on the port you choose. `--host` sets the listen address. `deltarag mcp` speaks MCP to the local library even after a remote login. `deltarag eval CORPUS QUESTIONS` writes `./deltarag-eval.json`. Remote writes require the same major.minor as this package. Pass `--allow-version-skew` to override that check.
 

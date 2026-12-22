@@ -8,18 +8,25 @@
   <a href="README.es.md">Español</a>
 </p>
 
-<h1 align="center">DeltaRAG</h1>
+<h1 align="center">Delta Studio</h1>
 
 <p align="center">
-  <strong>维护优先的知识引擎：为持续修订的文档而设计</strong>
+  <strong><a href="https://deltropy.com">Deltropy</a> 维护优先的知识引擎：为持续修订的文档而设计</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/DeltaRAG-Studio/DeltaRAG?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
+  <img src="https://img.shields.io/github/v/release/Deltropy/DeltaRAG-Studio?label=release&amp;color=111827&amp;style=flat-square" alt="Latest GitHub release" />
   <img src="https://img.shields.io/badge/python-3.11.5%20--%203.13-3776AB?style=flat-square" alt="Python 3.11.5-3.13" />
   <img src="https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB?style=flat-square" alt="React 19 + Vite" />
   <img src="https://img.shields.io/badge/MCP-Stdio%20%26%20HTTP-10B981?style=flat-square" alt="支持 MCP" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-2563EB?style=flat-square" alt="Apache-2.0 协议" />
+</p>
+
+<p align="center">
+  <a href="https://deltropy.com">Deltropy 官网</a> ·
+  <a href="https://deltropy.com/product/deltarag">产品主页</a> ·
+  <a href="https://studio.deltropy.com">官方云服务</a> ·
+  <a href="https://github.com/Deltropy/DeltaRAG-Studio">GitHub</a>
 </p>
 
 ---
@@ -80,7 +87,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 融合\n+ Merkle 目录与路由检索 + 精排"]
-  Fuse --> Studio["DeltaRAG Studio 工作台\nAI 对话 · 检索测试 · 结构视图 · 变更台"]
+  Fuse --> Studio["Delta Studio 工作台\nAI 对话 · 检索测试 · 结构视图 · 变更台"]
   Fuse --> MCP["MCP Server (10 个工具)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -134,13 +141,13 @@ flowchart LR
 - **模型池与按库绑定**：模型服务支持来自不同供应商的多个嵌入、重排与对话模型，可按知识库绑定独立模型与向量维度（PostgreSQL `pgvector` 当前上限为 `1024` 维）；已有向量的知识库会锁定嵌入模型，多模态知识库强制使用多模态模型。
 - **模型大全**：内置精选模型库（含向量维度与多模态能力），并实时拉取 models.dev 与 OpenRouter 的上下文长度、模态与思考能力，一键加入模型池。
 - **原生多模态与多模型商**：开箱支持**阿里百炼（DashScope）**、**Jina AI**（`jina-embeddings-v4` / `v3`、`jina-reranker-m0` / `v3.5` / `v3`）、**本地 vLLM**、**Ollama** 与 **OpenAI 兼容接口**，支持配置多个对话模型并加密存储 API 密钥。
-- **DeltaRAG Studio 工作台**：
+- **Delta Studio 工作台**：
   - **AI 对话**：支持 MCP 工具调用轨迹、可折叠深度思考、多对话模型切换、回答内联渲染知识库图表与侧栏点击预览引用文档。
   - **交互式目录结构视图（`/tree`）**：支持嵌套比例**面积图（Treemap）**与双层**环形图（Sunburst）**，一眼看清文档体量、视觉块密度与四色版本变更面。
   - **版本变更工作台（`/diff/:lineageId`）**：跨版本分块演化轨迹、版本时间轴滑块与视觉图表双栏对比。
   - **检索测试（`/playground`）**：多通道召回分布与堆叠分数归因可视化，直观排查语义、视觉与 BM25 贡献度。
 - **多租户 RBAC、可选 PostgreSQL RLS 与个人资料**：工作区级知识库与对话隔离、按工作区角色覆盖（`admin` / `member` / `viewer` / `pending`）、可选 19 张表 PostgreSQL 行级安全隔离（`DELTARAG_POSTGRES_RLS_ENABLED=true`，见[RLS 设计](docs/POSTGRES_RLS_DESIGN.md)）、按角色裁剪设置页子路由、直接添加/移除成员以及 `/settings/profile` 个人资料/头像/密码管理。
-- **知识库、对话与更新检查**：`/kb` 管理当前工作区的知识库，可查看创建者、改名、改简介和删除。侧栏「对话」按时间列出最近记录，并可改标题或删除。对话页可将当前对话导出为 TXT、JSON 或 Markdown。**设置 → 关于**会读取 [GitHub Releases](https://github.com/DeltaRAG-Studio/DeltaRAG/releases) 检查新版本。
+- **知识库、对话与更新检查**：`/kb` 管理当前工作区的知识库，可查看创建者、改名、改简介和删除。侧栏「对话」按时间列出最近记录，并可改标题或删除。对话页可将当前对话导出为 TXT、JSON 或 Markdown。**设置 → 关于**会读取 [GitHub Releases](https://github.com/Deltropy/DeltaRAG-Studio/releases) 检查新版本。
 - **命令行**：`deltarag` 管理本地库或远程服务，包括 `kb`、`doc`、`search`、`sync`、`context`、`login`、`mcp` 和 `eval`。版本与服务相同。安装命令是 `pip install deltarag`。
 - **MCP 生态集成**：内置 10 个标准 MCP 工具（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一键接入 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 与 **Codex CLI**，并支持聚合外部 MCP 服务与自定义 Skills。
 
@@ -157,7 +164,7 @@ pip install deltarag
 deltarag
 ```
 
-默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.8 GitHub Release](https://github.com/DeltaRAG-Studio/DeltaRAG/releases/tag/v0.3.8)。
+默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.8 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.8)。
 
 ### 使用命令行
 
@@ -185,7 +192,7 @@ deltarag kb list
 deltarag logout
 ```
 
-不带 `--host` 的 `login` 使用 `https://app.deltarag.org`。`--host` 必须是 HTTPS，`127.0.0.1`、`localhost` 和 `::1` 除外。只有交互式终端会打开浏览器，否则传入 `--api-key` 或设置 `DELTARAG_API_KEY`。密钥放在系统钥匙串里；没有钥匙串时，写到 `~/.deltarag/credentials/` 下权限为 `0600` 的文件。密钥不会写进 `contexts.json`。登录不会切换当前 context。
+不带 `--host` 的 `login` 使用 `https://studio.deltropy.com`。`--host` 必须是 HTTPS，`127.0.0.1`、`localhost` 和 `::1` 除外。只有交互式终端会打开浏览器，否则传入 `--api-key` 或设置 `DELTARAG_API_KEY`。密钥放在系统钥匙串里；没有钥匙串时，写到 `~/.deltarag/credentials/` 下权限为 `0600` 的文件。密钥不会写进 `contexts.json`。登录不会切换当前 context。
 
 `deltarag serve --port 8080` 与不带参数的 `deltarag` 一样，在本机打开 Studio，并改用你指定的端口。`--host` 设置监听地址。`deltarag mcp` 即使已经登录远程，也只连接本地库。`deltarag eval CORPUS QUESTIONS` 写出 `./deltarag-eval.json`。远程写入要求主版本和次版本与本包一致，可以用 `--allow-version-skew` 跳过这个检查。
 

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 from deltarag.config import DeltaRAGConfig, DemoConfig, StorageConfig, load_config
@@ -760,3 +762,23 @@ def test_demo_visitor_can_save_a_personal_chat_model(tmp_path: Path) -> None:
             json={"name": "Too many", "provider": "openai_compat", "model": "gpt-4o-mini", "url": "https://api.openai.com/v1"},
         )
         assert limited.status_code == 429
+
+
+def test_demo_compose_defaults_match_delta_studio_workspace_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    expected = DemoConfig().workspace_name
+    assert expected == "Delta Studio Live Demo"
+    repo_root = Path(__file__).resolve().parents[1]
+    pattern = re.compile(r"^\$\{DELTARAG_DEMO_WORKSPACE_NAME:-([^}]+)\}$")
+    for filename in ("docker-compose.demo.yml", "docker-compose.demo-full.yml"):
+        compose = yaml.safe_load((repo_root / filename).read_text(encoding="utf-8"))
+        raw = compose["services"]["app"]["environment"]["DELTARAG_DEMO_WORKSPACE_NAME"]
+        match = pattern.match(raw)
+        assert match is not None, f"Unexpected env syntax in {filename}: {raw}"
+        default_value = match.group(1)
+        assert default_value == expected
+        monkeypatch.setenv("DELTARAG_DEMO_MODE", "true")
+        monkeypatch.setenv("DELTARAG_DEMO_WORKSPACE_NAME", default_value)
+        loaded = load_config(apply_demo_lockdown=False)
+        assert loaded.demo.workspace_name == expected

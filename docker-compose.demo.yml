@@ -1,4 +1,4 @@
-# DeltaRAG Online Demo Mode: single-container Lite + Mock sandbox with zero upstream API cost.
+# Delta Studio Online Demo Mode: single-container Lite + Mock sandbox with zero upstream API cost.
 #
 # Quick start (local preview on http://127.0.0.1:18080):
 #   docker compose -f docker-compose.demo.yml up -d --build
@@ -24,7 +24,7 @@ services:
       DELTARAG_PORT: 8000
       DELTARAG_DEMO_MODE: "true"
       DELTARAG_DEMO_SANDBOX_DIR: /app/data
-      DELTARAG_DEMO_WORKSPACE_NAME: ${DELTARAG_DEMO_WORKSPACE_NAME:-DeltaRAG Live Demo}
+      DELTARAG_DEMO_WORKSPACE_NAME: ${DELTARAG_DEMO_WORKSPACE_NAME:-Delta Studio Live Demo}
       DELTARAG_DEMO_RESET_INTERVAL_HOURS: ${DELTARAG_DEMO_RESET_INTERVAL_HOURS:-6}
       DELTARAG_DEMO_RATE_LIMIT_RPM: ${DELTARAG_DEMO_RATE_LIMIT_RPM:-60}
       DELTARAG_SAMPLE_DATASETS_DIR: ${DELTARAG_SAMPLE_DATASETS_DIR:-/app/benchmarks/datasets}

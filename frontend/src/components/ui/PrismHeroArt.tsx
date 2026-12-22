@@ -50,7 +50,7 @@ const RAINBOW_BANDS = [
 ] as const;
 
 /**
- * Clean, theme-aware DeltaRAG Prism + Stacked Documents + Magnifying Lens + Flowing Rainbow Dispersion SVG.
+ * Clean, theme-aware Delta Studio Prism + Stacked Documents + Magnifying Lens + Flowing Rainbow Dispersion SVG.
  * Adapts natively to both Light Mode (deep slate ink) and Dark Mode (luminous white ink).
  */
 export function PrismHeroArt({ className }: PrismHeroArtProps) {
@@ -60,7 +60,7 @@ export function PrismHeroArt({ className }: PrismHeroArtProps) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
-      aria-label="DeltaRAG Prism Spectrum"
+      aria-label="Delta Studio Prism Spectrum"
       className={cn("select-none text-slate-900 dark:text-white", className)}
     >
       <defs>

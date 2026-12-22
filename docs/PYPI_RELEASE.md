@@ -4,7 +4,7 @@ CLI、API、MCP 与引擎属于同一个 Python 分发包，沿用主项目的�
 
 ## 首次启用
 
-- PyPI Trusted Publisher：`DeltaRAG-Studio/DeltaRAG`、工作流文件名 `publish-pypi.yml`、环境 `pypi`、项目 `deltarag`。不添加 PyPI 密钥。
+- PyPI Trusted Publisher：`Deltropy/DeltaRAG-Studio`、工作流文件名 `publish-pypi.yml`、环境 `pypi`、项目 `deltarag`。不添加 PyPI 密钥。
 - 在 GitHub 的 `pypi` Environment 保留标签规则 `v*`（不是分支），建议保护版本标签和工作流文件、启用必要的发布审批。先将工作流合入默认分支，再从包含它的提交发版。
 - 仅发布 GitHub 已公开且非 prerelease 的稳定版本。裸标签 push 本身不会上传 PyPI；既有 Release 流程仍负责镜像和 GitHub 附件。
 

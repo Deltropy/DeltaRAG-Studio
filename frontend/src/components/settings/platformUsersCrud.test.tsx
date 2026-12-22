@@ -157,8 +157,8 @@ describe.sequential("platform users directory", () => {
 
     const badge = renderToStaticMarkup(<GlobalScopeBadge variant="header" />);
     const sidebar = renderToStaticMarkup(<GlobalScopeBadge variant="sidebar" />);
-    expect(badge).toContain("所有DeltaRAG");
-    expect(sidebar).toContain("所有DeltaRAG");
+    expect(badge).toContain("所有 Delta Studio");
+    expect(sidebar).toContain("所有 Delta Studio");
     expect(badge).not.toContain("<button");
     expect(sidebar).not.toContain("<button");
   });

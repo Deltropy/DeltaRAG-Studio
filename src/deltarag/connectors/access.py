@@ -51,7 +51,7 @@ async def open_scope(
     permission = "models:use" if write else "docs:read"
     tenant, user = await access.require_workspace_permission(request, workspace_id, permission)
     if user.get("sso_workspace_id"):
-        raise HTTPException(status_code=403, detail="Personal connectors require a DeltaRAG account sign-in.")
+        raise HTTPException(status_code=403, detail="Personal connectors require a Delta Studio account sign-in.")
     if write and user.get("effective_role") == "viewer":
         raise HTTPException(status_code=403, detail="Viewers have read-only settings access.")
     runtime = await load_effective_settings(service, tenant, user["user_id"])

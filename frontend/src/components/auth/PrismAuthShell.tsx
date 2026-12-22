@@ -19,7 +19,7 @@ export function PrismAuthShell({
   children,
   caption,
   highlights = [],
-  studioLabel = "DELTARAG STUDIO · PRISM",
+  studioLabel = "DELTA STUDIO · PRISM",
 }: PrismAuthShellProps) {
   return (
     <div className="relative mx-auto w-full max-w-[440px] lg:max-w-[920px]">

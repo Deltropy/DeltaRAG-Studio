@@ -1,9 +1,10 @@
 import packageInfo from "../../../package.json";
 import type { Locale } from "@/i18n";
+import { GITHUB_REPO_URL } from "@/lib/brand";
 import { rcReleaseNotes } from "./rcReleaseNotes";
 
 export const APP_VERSION = packageInfo.version;
-export const GITHUB_REPO_URL = "https://github.com/DeltaRAG-Studio/DeltaRAG";
+export { GITHUB_REPO_URL };
 
 export const RELEASE_NOTES: Record<
   "zh" | "en",

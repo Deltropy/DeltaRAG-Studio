@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from deltarag.cli.errors import CliError
 
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,31}")
-OFFICIAL_CLOUD_HOST = "https://app.deltarag.org"
+OFFICIAL_CLOUD_HOST = "https://studio.deltropy.com"
 
 
 def home_root() -> Path:

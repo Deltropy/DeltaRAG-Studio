@@ -110,3 +110,13 @@ def test_chat_conversations_streaming_mcp_and_harnesses(tmp_path: Path) -> None:
         assert renamed["title"] == "Pricing Audit"
 
         assert client.delete(f"/api/v1/chat/conversations/{conv_id}").status_code == 200
+
+
+def test_chat_system_prompt_uses_delta_studio_brand() -> None:
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1] / "src" / "deltarag" / "engine" / "chat_engine.py"
+    ).read_text(encoding="utf-8")
+    assert "You are Delta Studio AI Assistant connected to knowledge base" in source
+    assert "You are DeltaRAG AI Assistant" not in source

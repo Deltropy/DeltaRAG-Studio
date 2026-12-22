@@ -17,7 +17,7 @@ from deltarag import __version__
 
 RELEASE_TAG = f"v{__version__}"
 ALLOWED_HOST = "raw.githubusercontent.com"
-REPO_PATH = f"/DeltaRAG-Studio/DeltaRAG/{RELEASE_TAG}/release/public-samples"
+REPO_PATH = f"/Deltropy/DeltaRAG-Studio/{RELEASE_TAG}/release/public-samples"
 MAX_BYTES = 256 * 1024
 TIMEOUT_SECONDS = 20.0
 

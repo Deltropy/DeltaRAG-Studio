@@ -52,6 +52,7 @@ import {
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useUpdateWatcher } from "@/hooks/useUpdateWatcher";
 import { useI18n, type MessageKey } from "@/i18n";
+import { GITHUB_REPO_URL, PRODUCT_NAME } from "@/lib/brand";
 import { groupConversationsByTime } from "@/lib/conversationGroups";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
@@ -291,7 +292,7 @@ export function AppShell() {
       if (sub === "users") return `${t("page.settings")} / ${t("settings.tabUsers")}`;
       return sub && subMap[sub] ? `${t("page.settings")} / ${t(subMap[sub])}` : t("page.settings");
     }
-    return "DeltaRAG";
+    return PRODUCT_NAME;
   })();
 
   const cycleTheme = () => {
@@ -341,12 +342,12 @@ export function AppShell() {
               "flex items-center gap-2.5 text-left cursor-pointer group rounded-xl transition-colors",
               isCollapsed && "p-1.5 hover:bg-muted/80",
             )}
-            title={isCollapsed ? t("shell.expandSidebar") : "DeltaRAG"}
+            title={isCollapsed ? t("shell.expandSidebar") : PRODUCT_NAME}
           >
             <BrandLogo className="h-7 w-7 shrink-0 transition-transform duration-150 group-hover:scale-105" />
             {!isCollapsed && (
-              <span className="text-[15px] font-semibold tracking-tight text-fg">
-                DeltaRAG
+              <span className="truncate text-[15px] font-semibold tracking-tight text-fg">
+                {PRODUCT_NAME}
               </span>
             )}
           </button>
@@ -817,7 +818,7 @@ export function AppShell() {
                   </span>
                 )}
                 <span className="max-w-[32vw] truncate sm:max-w-[180px]">
-                  {headerScope === "platform" ? "DeltaRAG" : currentUser?.username ?? t("shell.localUser")}
+                  {headerScope === "platform" ? PRODUCT_NAME : currentUser?.username ?? t("shell.localUser")}
                 </span>
               </span>
             ) : headerScope === "workspace" ? (
@@ -1060,7 +1061,7 @@ export function AppShell() {
                   {t("demo.jumpAtlas")}
                 </button>
                 <a
-                  href="https://github.com/DeltaRAG-Studio/DeltaRAG"
+                  href={GITHUB_REPO_URL}
                   target="_blank"
                   rel="noreferrer"
                   className="rounded-md border border-delta-reused/35 bg-delta-reused/10 px-2 py-0.5 text-[11px] font-medium text-delta-reused transition-colors hover:bg-delta-reused/20"

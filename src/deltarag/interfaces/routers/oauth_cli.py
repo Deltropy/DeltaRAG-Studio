@@ -361,7 +361,7 @@ def _consent_page(
 ) -> str:
     lang = "zh" if chinese else "en"
     copy = _SCOPE_COPY[lang]
-    title = "允许 DeltaRAG 命令行" if chinese else "Allow the DeltaRAG command"
+    title = "允许 Delta Studio 命令行" if chinese else "Allow the Delta Studio command"
     lead = (
         "命令行会拿到这个工作区的一把 API 密钥。此页面不收集口令。"
         if chinese else
@@ -481,7 +481,7 @@ def _consent_page(
         <path d="M11 11.8 L17 14" stroke="#ef7d6a" stroke-width="1.2"/>
       </svg>
     </span>
-    <strong>DeltaRAG</strong>
+    <strong>Delta Studio</strong>
   </div>
   <h1>{title}</h1>
   <p class="who">{who} · {escape(tenant_id)}</p>

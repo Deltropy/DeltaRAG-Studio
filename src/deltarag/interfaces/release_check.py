@@ -9,7 +9,7 @@ import httpx
 
 from deltarag import __version__
 
-REPO = "DeltaRAG-Studio/DeltaRAG"
+REPO = "Deltropy/DeltaRAG-Studio"
 REPO_URL = f"https://github.com/{REPO}"
 RELEASES_URL = f"{REPO_URL}/releases"
 LATEST_API = f"https://api.github.com/repos/{REPO}/releases/latest"
