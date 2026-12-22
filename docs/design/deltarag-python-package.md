@@ -162,7 +162,7 @@ Studio 路由在 `frontend/src/App.tsx`：概览、知识库、文档、差异�
 | `docker-compose.yml` | 环境变量把端口固定为 8000 | `127.0.0.1:18080:8000` | PostgreSQL，不是这条命令里的 SQLite。数据卷默认 `./data:/app/data` |
 | `docker-compose.lite.yml` | 8000 | 见该文件 | 显式 `DELTARAG_SQLITE_PATH=/app/data/deltarag.db` |
 
-镜像仓库由 `release.yml` 发布为 `ghcr.io/${{ github.repository }}`，稳定版标签同时有 `latest`。当前仓库是 `DeltaRAG-Studio/DeltaRAG`，因此镜像名与 README 中的 `ghcr.io/deltarag-studio/deltarag` 一致。Compose 默认镜像名是本地标签 `deltarag-full:local`，只有设置 `DELTARAG_IMAGE` 才指向 GHCR。
+镜像仓库由 `release.yml` 发布为 `ghcr.io/${{ github.repository }}`，稳定版标签同时有 `latest`。当前仓库已迁移至 `Deltropy/DeltaRAG-Studio`；在新仓库发布前，现有公开镜像仍沿用原地址 `ghcr.io/deltarag-studio/deltarag`。Compose 默认镜像名是本地标签 `deltarag-full:local`，只有设置 `DELTARAG_IMAGE` 才指向 GHCR。
 
 Release 工作流构建多架构镜像和 GitHub Release 附件（wheel、sdist、Studio tar、compose tar、benchmark evidence）。它不发布到 PyPI。
 
