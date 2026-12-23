@@ -178,6 +178,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 valid_from=req.valid_from,
                 valid_to=req.valid_to,
                 async_embed=req.async_embed,
+                expect_version=req.expect_version,
                 metadata=req.metadata if "metadata" in req.model_fields_set else KEEP_METADATA,
             )
         except CommitPendingError as exc:

@@ -1,6 +1,6 @@
-const release = { version: "v0.3.8", date: "2026-12-17", tag: "Current" };
+const release = { version: "v0.3.8", date: "2026-12-17", tag: "" };
 
-export const rcReleaseNotes = {
+export const previousReleaseNotes = {
   zh: {
     ...release,
     items: [
@@ -29,6 +29,35 @@ export const rcReleaseNotes = {
       "バインドしたファイルは書けても版が確定しないとき、ディレクトリ同期は終了コード 7 で終わり、そのファイルのマニフェストは進みません。ディレクトリの外を指すシンボリックリンクはアップロード前に拒否します。",
       "deltarag doctor は設定ファイル、SQLite のバックアップ、資格情報ファイルが所有者だけ読めるかを報告します。キーチェーンへの書き込みに失敗すると、権限 0600 のファイルに保存します。",
       "deltarag eval は DeltaRAG のホームを評価ディレクトリに使えません。リリースノートには wheel とソースアーカイブのバイト数を記録します。",
+    ],
+  },
+};
+
+const current = { version: "v0.3.9", date: "2026-12-24", tag: "Current" };
+
+export const rcReleaseNotes = {
+  zh: {
+    ...current,
+    items: [
+      "新建 Markdown 文档时可填写 `department` 等属性。编辑器支持修改属性、恢复草稿，在版本对比页可以核对字段变化。若其他人已提交新版，旧版提交会返回 HTTP 409，方便先核对再修改。",
+      "在文档列表筛选多版本或含视觉内容的文档，直接进入单篇检索。最新和历史时点的文本检索支持按属性等值、集合和日期范围筛选。附图检索也会保留所选文档范围。",
+      "固定一组结果作为对照，调整查询后查看共同、新增和移除的命中。可打开变更章节的新旧正文，或将两次请求与结果导出为 JSON。导出文件可能包含文档原文。",
+    ],
+  },
+  en: {
+    ...current,
+    items: [
+      "Add attributes such as `department` to a new Markdown document. Edit them in Studio, restore them from a draft, and inspect what changed between versions. A stale submission returns HTTP 409 so you can review the latest version.",
+      "Filter documents by revision count or visual content, then search within a document. Latest and point-in-time text searches accept metadata filters for equality, lists and date ranges. Image searches retain the selected document.",
+      "Pin a result, change the query and compare shared, added and removed hits. Open both versions of a changed section or export the requests and results as JSON. Exports may contain document text.",
+    ],
+  },
+  ja: {
+    ...current,
+    items: [
+      "新しい Markdown 文書に `department` などの属性を追加できます。編集、下書きの復元、版ごとの差分確認に対応しました。ほかの人が先に更新すると、古い版からの送信は HTTP 409 になります。",
+      "複数の版や画像を含む文書を絞り込み、文書内を検索できます。最新と過去の時点のテキスト検索では属性の一致、リスト、日付範囲を指定できます。画像検索でも選択した文書を維持します。",
+      "結果を固定し、次の検索で共通・追加・削除された項目を確認できます。変更した節の新旧の版を開くか、両方のリクエストと結果を JSON に出力できます。出力には文書の本文が含まれる場合があります。",
     ],
   },
 };

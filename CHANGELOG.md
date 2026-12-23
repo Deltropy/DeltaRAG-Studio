@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-24
+
+### Added
+
+- New Markdown documents accept up to 32 named attributes. The editor loads the active version’s attributes, saves them in local drafts, and supports metadata-only revisions. The diff workbench shows added, changed, and removed fields against the previous version.
+- Read a version’s attributes at `GET /api/v1/collections/{name}/lineages/{lineage_id}/versions/{version}/metadata` with document read access. Text upserts accept `expect_version` to reject a stale edit with HTTP 409. Zero requires no active document with that ID.
+- Studio documents now support multi-word title, identifier and format search, filters for revisions and visual content, 25-row client-side pages, and direct links to search within an active document.
+- The playground accepts versioned metadata filters for latest and point-in-time text search. Pin one result in the current page, compare version-specific chunk overlap, and export both requests and results as JSON. Exports include retrieved content and image filenames, without image bytes.
+- Section comparisons can expand beyond eight changes and open each available version at its section. The new controls are translated into all seven Studio languages.
+
+### Changed
+
+- Delta Studio now uses Deltropy branding across the app, demo deployment, docs and CLI sign-in. The default cloud endpoint is `https://studio.deltropy.com`. The Python package and CLI remain `deltarag`.
+- The search playground offers up to 30 hits and blocks unsupported metadata combinations. JSON exports can contain document text and should be handled like the source documents.
+
+### Fixed
+
+- Opening an editable document no longer rewrites untouched Markdown. Conditional text writes recheck the version under the document write lease before replacing a bound file. The diff inspector follows the visible selection after filtering.
+- Both release workflows now check the Deltropy/DeltaRAG-Studio repository name for PyPI publishing.
+- Multipart search accepts up to 100 repeated `lineage_ids` and reports malformed snapshot timestamps as HTTP 422. Deploy the API together with the frontend to keep image queries scoped.
+- The playground blocks unavailable document scopes and incompatible filter combinations, clears prior results on a new request, and isolates comparisons when switching collections.
+
 ## [0.3.8] - 2026-12-17
 
 ### Added

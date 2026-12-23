@@ -1,7 +1,7 @@
 import packageInfo from "../../../package.json";
 import type { Locale } from "@/i18n";
 import { GITHUB_REPO_URL } from "@/lib/brand";
-import { rcReleaseNotes } from "./rcReleaseNotes";
+import { previousReleaseNotes, rcReleaseNotes } from "./rcReleaseNotes";
 
 export const APP_VERSION = packageInfo.version;
 export { GITHUB_REPO_URL };
@@ -12,6 +12,7 @@ export const RELEASE_NOTES: Record<
 > = {
   zh: [
     rcReleaseNotes.zh,
+    previousReleaseNotes.zh,
     {
       version: "v0.3.3",
       date: "2026-12-12",
@@ -165,6 +166,7 @@ export const RELEASE_NOTES: Record<
   ],
   en: [
     rcReleaseNotes.en,
+    previousReleaseNotes.en,
     {
       version: "v0.3.3",
       date: "2026-12-12",
@@ -320,6 +322,7 @@ export const RELEASE_NOTES: Record<
 
 const japaneseNotes: typeof RELEASE_NOTES.en = [
   rcReleaseNotes.ja,
+  previousReleaseNotes.ja,
   {
     version: "v0.3.3",
     date: "2026-12-12",
@@ -344,7 +347,7 @@ const japaneseNotes: typeof RELEASE_NOTES.en = [
       "LivingDocBench の文書収集と検証の手順を整備し、公開 PDF の解析と検索の比較結果を追加しました。",
     ],
   },
-  ...RELEASE_NOTES.en.filter((entry) => entry.tag !== "Current" && !["v0.3.3", "v0.2.9"].includes(entry.version)),
+  ...RELEASE_NOTES.en.filter((entry) => entry.tag !== "Current" && ![previousReleaseNotes.ja.version, "v0.3.3", "v0.2.9"].includes(entry.version)),
 ];
 
 export function releaseNotesFor(locale: Locale) {

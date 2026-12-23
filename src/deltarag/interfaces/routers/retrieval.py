@@ -91,7 +91,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
     @router.post(
         "/api/v1/collections/{name}/search-multimodal", response_model=SearchResponse,
         max_body_size=MAX_MEDIA_BYTES + MAX_SEARCH_JSON_BYTES,
-        form_limits={"max_fields": 8, "max_files": 1, "max_part_size": MAX_QUERY_BYTES},
+        form_limits={"max_fields": 109, "max_files": 1, "max_part_size": MAX_QUERY_BYTES},
     )
     async def search_multimodal(
         name: str,
@@ -105,6 +105,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         at_time: str | None = Form(default=None),
         at_tx_time: str | None = Form(default=None),
         top_k: int = Form(default=5, ge=1, le=30),
+        lineage_ids: list[str] | None = Form(default=None, max_length=100),
         image: UploadFile | None = File(default=None),
     ) -> SearchResponse:
         enforce_demo_rate_limit(svc, request, bucket="search")
@@ -125,13 +126,16 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
                 img_bytes = await image.read(MAX_MEDIA_BYTES + 1)
                 if len(img_bytes) > MAX_MEDIA_BYTES:
                     raise HTTPException(status_code=413, detail="Query images are limited to 6 MiB.")
-        parsed_time = datetime.fromisoformat(at_time) if at_time else None
-        parsed_tx = datetime.fromisoformat(at_tx_time) if at_tx_time else None
         try:
+            if lineage_ids and any(not item.strip() for item in lineage_ids):
+                raise ValueError("Document IDs must not be blank.")
+            parsed_time = datetime.fromisoformat(at_time) if at_time else None
+            parsed_tx = datetime.fromisoformat(at_tx_time) if at_tx_time else None
             return await svc.search(
                 collection_name=name,
                 query=query,
                 image_bytes=img_bytes,
+                lineage_ids=lineage_ids,
                 temporal_mode=temporal_mode,
                 latency_mode=latency_mode,
                 fusion_mode=fusion_mode or svc.cfg.engine.default_fusion_mode,
@@ -143,5 +147,7 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     return router

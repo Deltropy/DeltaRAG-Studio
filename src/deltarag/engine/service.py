@@ -59,6 +59,7 @@ from deltarag.engine.demo_mode import (
 from deltarag.engine.demo_seed import seed_demo_documents
 from deltarag.engine.diff_engine import DeltaDiffEngine
 from deltarag.engine.editor_assets import parse_inline_images
+from deltarag.engine.editor_versions import TextWriteGuard, read_attributes
 from deltarag.engine.evidence_gap import evidence_gaps
 from deltarag.engine.extensions import (
     execute_web_search,
@@ -84,7 +85,7 @@ from deltarag.engine.tree_diff import diff_toc_trees, diff_version_chunks_by_anc
 from deltarag.engine.usage import UsageRecorder
 from deltarag.engine.web_fetch import execute_web_fetch
 from deltarag.im_channels import rekey_channels
-from deltarag.metadata_filter import KEEP_METADATA, KeepMetadata, parse_filter
+from deltarag.metadata_filter import KEEP_METADATA, KeepMetadata, normalize_attributes, parse_filter
 from deltarag.model_catalog import catalog_service
 from deltarag.models import (
     ChunkRecord,
@@ -2578,8 +2579,11 @@ class DeltaRAGService:
                     f"Document {external_id} is version {current}, not {expect_version}."
                 )
         target = bound_target(self.cfg, collection_name, external_id)
+        if target is not None and isinstance(metadata, dict):
+            normalize_attributes(metadata)  # Reject invalid fields before replacing a bound file.
+        guard = TextWriteGuard(expect_version, target, text_content) if expect_version is not None else None
         digest = source_digest
-        if target is not None:
+        if target is not None and guard is None:
             replace_text(target, text_content)
             digest = compute_blake3_bytes(target.read_bytes())
         try:
@@ -2605,9 +2609,10 @@ class DeltaRAGService:
                     async_embed=async_embed,
                     metadata=metadata,
                     source_digest=digest,
+                    write_guard=guard,
                 )
         except Exception as exc:
-            if target is not None:
+            if target is not None and (guard is None or guard.replaced):
                 raise CommitPendingError(
                     "The file is updated and the version was not confirmed. Retry the ingest."
                 ) from exc
@@ -2718,6 +2723,7 @@ class DeltaRAGService:
             "title": lineage.title,
             "source_format": fmt,
             "version": version,
+            "metadata": await read_attributes(self.storage, lineage.lineage_id, version),
             "editable": fmt in EDITABLE_TEXT_FORMATS and bool(text_chunks or original),
             "content": original if original is not None else "\n\n".join(blocks),
             "chunk_count": len(text_chunks),

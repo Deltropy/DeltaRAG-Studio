@@ -114,7 +114,8 @@ export function DocumentEditor({
 
   useEffect(() => {
     if (!editor) return;
-    editor.setEditable(editable);
+    // A permission change must not reserialize untouched Markdown as an edit.
+    editor.setEditable(editable, false);
   }, [editor, editable]);
 
   useEffect(() => {

@@ -3,7 +3,7 @@ import {
   createColumnHelper,
   flexRender,
   getCoreRowModel,
-  getFilteredRowModel,
+  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
   type SortingState,
@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { api } from "@/api/client";
 import type { DocLineage } from "@/api/types";
 import { ConnectorProviderBadge } from "@/components/connectors/ConnectorProviderBadge";
+import { DocumentFilters, DocumentPager, matchesDocument, SearchDocument } from "@/components/documents/DocumentTools";
 import { DatabaseVisualization } from "@/components/documents/DatabaseVisualization";
 import {
   DocumentPreviewDrawer,
@@ -41,6 +42,7 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
+const EMPTY_DOCS: DocLineage[] = [];
 const colHelper = createColumnHelper<DocLineage>();
 const EDITABLE_FORMATS = new Set(["md", "markdown", "txt", "text", "plain"]);
 const isEditableDoc = (doc: DocLineage) => EDITABLE_FORMATS.has((doc.source_format || "").toLowerCase());
@@ -62,6 +64,8 @@ export function DocumentsPage() {
     (s) => s.loaded && !s.demoMode && (!s.initialized || s.currentUser?.permissions.includes("settings:write") === true),
   );
 
+  const [revised, setRevised] = useState(false);
+  const [visual, setVisual] = useState(false);
   const [globalFilter, setGlobalFilter] = useState("");
   const [atlasOpen, setAtlasOpen] = useState(false);
   useEffect(() => {
@@ -78,10 +82,11 @@ export function DocumentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<DocLineage | null>(null);
   useEffect(() => {
     setDeleteTarget(null);
+    setPreviewTarget(null);
   }, [activeCollection, canPurge]);
   const [previewTarget, setPreviewTarget] = useState<DocumentReaderTarget | null>(null);
 
-  const { data: docs = [], isLoading } = useQuery({
+  const { data: docs = EMPTY_DOCS, isLoading, error, refetch } = useQuery({
     queryKey: ["documents", activeCollection],
     queryFn: () => api.listDocuments(activeCollection, true),
   });
@@ -105,11 +110,11 @@ export function DocumentsPage() {
   });
   const triggerDelete = deleteMutation.mutate;
 
-  const filteredDocs = useMemo(() => {
-    if (statusFilter === "active") return docs.filter((d) => !d.is_deleted);
-    if (statusFilter === "archived") return docs.filter((d) => d.is_deleted);
-    return docs;
-  }, [docs, statusFilter]);
+  const filteredDocs = useMemo(() => docs.filter(doc =>
+    (statusFilter === "all" || doc.is_deleted === (statusFilter === "archived")) &&
+    (!revised || doc.current_version > 1) && (!visual || doc.active_visual_chunks > 0) &&
+    matchesDocument(doc, globalFilter)
+  ), [docs, statusFilter, revised, visual, globalFilter]);
 
   const stats = useMemo(() => {
     let activeDocs = 0;
@@ -256,6 +261,7 @@ export function DocumentsPage() {
                 <BookOpen className="h-3.5 w-3.5" />
                 <span>{t("reader.open")}</span>
               </Button>
+              <SearchDocument doc={row} />
               {canWrite && isEditableDoc(row) && !row.is_deleted && (
                 <Button
                   variant="secondary"
@@ -338,11 +344,11 @@ export function DocumentsPage() {
   const table = useReactTable({
     data: filteredDocs,
     columns,
-    state: { globalFilter, sorting },
-    onGlobalFilterChange: setGlobalFilter,
+    state: { sorting },
+    initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
 
@@ -445,6 +451,17 @@ export function DocumentsPage() {
         </Card>
       </div>
 
+      <DocumentFilters table={table} revised={revised} visual={visual} total={docs.length}
+        setRevised={setRevised} setVisual={setVisual}
+        active={Boolean(globalFilter || visual || revised || statusFilter !== "all")}
+        reset={() => {
+          setGlobalFilter(""); setRevised(false); setVisual(false); setStatusFilter("all");
+        }} />
+      {error ? (
+        <Card role="alert" className="p-4 text-sm">
+          {error.message} <Button size="sm" onClick={() => refetch()}>{t("common.retry")}</Button>
+        </Card>
+      ) : <>
       {/* Mobile Native Card List (< md) — Zero Horizontal Scrolling */}
       <div className="space-y-2.5 md:hidden">
         {isLoading ? (
@@ -452,7 +469,7 @@ export function DocumentsPage() {
             <TableRowsSkeleton rows={5} />
           </Card>
         ) : table.getRowModel().rows.length === 0 ? (
-          <Card className="px-4 py-12 text-center text-xs text-fg-muted">{t("docs.empty")}</Card>
+          <Card className="px-4 py-12 text-center text-xs text-fg-muted">{t(docs.length ? "studio.noMatch" : "docs.empty")}</Card>
         ) : (
           table.getRowModel().rows.map((rowModel) => {
             const row = rowModel.original;
@@ -545,6 +562,7 @@ export function DocumentsPage() {
                       <BookOpen className="h-3.5 w-3.5" />
                       <span>{t("reader.open")}</span>
                     </Button>
+                    <SearchDocument doc={row} />
                     {canWrite && isEditableDoc(row) && !row.is_deleted && (
                       <Button
                         variant="secondary"
@@ -671,7 +689,7 @@ export function DocumentsPage() {
               ) : table.getRowModel().rows.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-14 text-center text-xs text-fg-muted">
-                    {t("docs.empty")}
+                    {t(docs.length ? "studio.noMatch" : "docs.empty")}
                   </td>
                 </tr>
               ) : (
@@ -698,6 +716,8 @@ export function DocumentsPage() {
         </div>
       </Card>
 
+      <DocumentPager table={table} />
+      </>}
       <Dialog open={atlasOpen} onOpenChange={setAtlasOpen}>
         <DialogContent
           aria-describedby={undefined}

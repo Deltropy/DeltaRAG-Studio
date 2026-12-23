@@ -44,6 +44,12 @@ Das Einlesen benötigt kein generatives Modell. Reranking zur Abfragezeit ist op
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
 </p>
 
+## Neu in Delta Studio v0.3.9
+
+- Neue Markdown-Dokumente erhalten Attribute wie `department`. Im Editor lassen sich Attribute ändern und aus Entwürfen wiederherstellen. Der Versionsvergleich zeigt die Änderungen. Veraltete Schreibversuche liefern HTTP 409.
+- Filtern Sie nach Dokumenten mit mehreren Versionen oder Bildern. Die Textsuche im aktuellen oder historischen Bestand unterstützt Gleichheit, Listen und Datumsbereiche. Die Bildsuche bleibt auf das gewählte Dokument beschränkt.
+- Fixieren Sie ein Ergebnis und vergleichen Sie gemeinsame, neue und entfallene Treffer. Öffnen Sie beide Versionen geänderter Abschnitte oder exportieren Sie Anfragen und Ergebnisse als JSON. Der Export kann Dokumenttext enthalten.
+
 ## Studio-Ansichten
 
 Englische Oberfläche im hellen Design mit öffentlichen Beispieldokumenten.
@@ -139,7 +145,7 @@ pip install deltarag
 deltarag
 ```
 
-Der Dienst lauscht auf `http://127.0.0.1:8000` und legt SQLite unter `~/.deltarag` ab. Eine vorhandene `deltarag.yaml` im Arbeitsverzeichnis oder bereits gesetzte `DELTARAG_*`-Variablen behalten Speicherort und Port. Studio wird ausgeliefert, wenn das Paket die gebaute Oberfläche enthält oder `frontend/dist` vorhanden ist. Dasselbe Wheel hängt auch am [GitHub-Release v0.3.8](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.8).
+Der Dienst lauscht auf `http://127.0.0.1:8000` und legt SQLite unter `~/.deltarag` ab. Eine vorhandene `deltarag.yaml` im Arbeitsverzeichnis oder bereits gesetzte `DELTARAG_*`-Variablen behalten Speicherort und Port. Studio wird ausgeliefert, wenn das Paket die gebaute Oberfläche enthält oder `frontend/dist` vorhanden ist. Dasselbe Wheel hängt auch am [GitHub-Release v0.3.9](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.9).
 
 ### Kommandozeile
 

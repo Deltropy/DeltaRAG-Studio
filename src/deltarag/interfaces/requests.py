@@ -235,6 +235,7 @@ class CreateCollectionRequest(BaseModel):
 
 
 class UpsertTextRequest(BaseModel):
+    expect_version: int | None = Field(default=None, ge=0, strict=True)
     publication_status: PublicationStatus | None = None
     external_id: str = Field(min_length=1)
     title: str | None = None

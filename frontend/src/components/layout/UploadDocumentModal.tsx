@@ -18,7 +18,9 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
+import { DocumentAttributes } from "@/components/editor/DocumentAttributes";
+import { compileAttributes, type Attribute } from "@/lib/documentAttributes";
 import type { DiffReceipt, IngestJobStatusView } from "@/api/types";
 import { ConnectorImportTab } from "@/components/connectors/ConnectorImportTab";
 import { GitRemotePanel } from "./GitRemotePanel";
@@ -85,6 +87,8 @@ export function UploadDocumentModal() {
   const [externalId, setExternalId] = useState("");
   const [title, setTitle] = useState("");
   const [asyncEmbed, setAsyncEmbed] = useState(false);
+  const [attributes, setAttributes] = useState<Attribute[]>([]);
+  const metadata = compileAttributes(attributes);
   const [markdown, setMarkdown] = useState("");
 
   const [queue, setQueue] = useState<UploadQueueItem[]>([]);
@@ -105,6 +109,7 @@ export function UploadDocumentModal() {
       setAsyncEmbed(false);
       setQueue([]);
       setMarkdown("");
+      setAttributes([]);
       setIsDragOver(false);
       setIsUploadingBatch(false);
       setUploadProgress(null);
@@ -115,12 +120,13 @@ export function UploadDocumentModal() {
 
   useEffect(() => {
     setConfirmed(false);
-  }, [uploadOpen, activeCollection, tab, uploadPresetExternalId, markdown, externalId, title, setConfirmed]);
+  }, [uploadOpen, activeCollection, tab, uploadPresetExternalId, markdown, attributes, externalId, title, setConfirmed]);
 
   const invalidateAfterUpload = (receipts: { lineage_id: string }[]) => {
     qc.invalidateQueries({ queryKey: ["collections"] });
     qc.invalidateQueries({ queryKey: ["documents", activeCollection] });
     qc.invalidateQueries({ queryKey: ["commits", activeCollection] });
+    qc.invalidateQueries({ queryKey: ["document-content", activeCollection] });
     for (const r of receipts) {
       qc.invalidateQueries({ queryKey: ["versions", activeCollection, r.lineage_id] });
     }
@@ -330,7 +336,9 @@ export function UploadDocumentModal() {
     mutationFn: () => {
       if (!externalId.trim()) throw new Error(t("upload.errNoKey"));
       if (!markdown.trim()) throw new Error(t("upload.errNoContent"));
+      if (!metadata) throw new Error(t("studio.invalid"));
       return api.upsertText(activeCollection, {
+        ...(!isVersionUpdate && attributes.length ? { metadata, expect_version: 0 } : {}),
         external_id: externalId.trim(),
         title: title.trim() || externalId.trim(),
         content: markdown,
@@ -352,7 +360,9 @@ export function UploadDocumentModal() {
       );
       navigate(`/diff/${receipt.lineage_id}`);
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(
+      attributes.length && err instanceof ApiError && err.status === 409 ? t("studio.exists") : err.message,
+    ),
   });
 
   const isPending = isUploadingBatch || textMutation.isPending;
@@ -692,6 +702,8 @@ export function UploadDocumentModal() {
           </TabsContent>
 
           <TabsContent value="markdown" className="space-y-4">
+            {!isVersionUpdate && <DocumentAttributes creating disabled={isPending}
+              rows={attributes} update={setAttributes} />}
             <Textarea
               rows={10}
               placeholder={t("upload.mdPlaceholder")}
@@ -706,7 +718,7 @@ export function UploadDocumentModal() {
               </Button>
               <Button
                 variant="primary"
-                disabled={needsConfirmation || !markdown.trim() || !externalId.trim() || isPending}
+                disabled={!metadata || needsConfirmation || !markdown.trim() || !externalId.trim() || isPending}
                 onClick={() => textMutation.mutate()}
               >
                 {textMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

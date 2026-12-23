@@ -1020,6 +1020,8 @@ export const api = {
   upsertText: (
     collection: string,
     payload: {
+      expect_version?: number;
+      metadata?: Record<string, string>;
       external_id: string;
       title?: string;
       content: string;
@@ -1196,6 +1198,11 @@ export const api = {
     request<ResearchReplay>(`/api/v1/benchmark/research/${encodeURIComponent(studyId)}/replay`),
 
   // Versions, Diff & Tree
+  versionMetadata: (collection: string, lineageId: string, version: number) =>
+    request<Record<string, string>>(
+      `/api/v1/collections/${encodeURIComponent(collection)}/lineages/${encodeURIComponent(lineageId)}/versions/${version}/metadata`,
+    ),
+
   listVersions: (collection: string, lineageId: string) =>
     request<DocVersion[]>(
       `/api/v1/collections/${encodeURIComponent(collection)}/lineages/${lineageId}/versions`,
@@ -1272,12 +1279,15 @@ export const api = {
       at_tx_time?: string | null;
       top_k?: number;
       lineage_ids?: string[];
+      metadata_filter?: Record<string, Record<string, string | string[]>>;
       image?: File | null;
     },
     signal?: AbortSignal,
   ) => {
     if (params.image) {
+      if (params.metadata_filter) throw new Error("Metadata filters require text search.");
       const fd = new FormData();
+      for (const id of params.lineage_ids ?? []) fd.append("lineage_ids", id);
       fd.append("query", params.query);
       fd.append("temporal_mode", params.temporal_mode);
       fd.append("latency_mode", params.latency_mode);
@@ -1308,6 +1318,7 @@ export const api = {
           latency_mode: params.latency_mode,
           fusion_mode: params.fusion_mode,
           lineage_ids: params.lineage_ids,
+          metadata_filter: params.metadata_filter,
           tree_boost_enabled: params.tree_boost_enabled ?? true,
           historical_tree_boost: params.historical_tree_boost,
           at_time: params.at_time ?? null,

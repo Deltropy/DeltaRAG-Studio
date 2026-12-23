@@ -3,7 +3,9 @@ import { ChevronRight, FileText, FolderGit2, Loader2, Search } from "lucide-reac
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
+import { DocumentAttributes } from "@/components/editor/DocumentAttributes";
+import { attributeRows, compileAttributes, sameAttributes, type Attribute } from "@/lib/documentAttributes";
 import { EffectiveDate, PublicationConfirmation, useFormalPublication } from "@/components/kb/FormalPublication";
 import { DocumentEditor } from "@/components/editor/DocumentEditor";
 import { Badge, Card, ConfirmDialog, Input } from "@/components/ui/primitives";
@@ -146,6 +148,10 @@ function DocumentSession({ identity, collection, externalId }: {
   const draftKey = `deltarag-editor-draft-v2:${identity}`;
   const [markdown, setMarkdown] = useState("");
   const [characters, setCharacters] = useState(0);
+  const [attributes, setAttributes] = useState<Attribute[]>([]);
+  const [original, setOriginal] = useState<Attribute[]>([]);
+  const metadata = compileAttributes(attributes);
+  const changed = !sameAttributes(attributes, original);
   const [baseline, setBaseline] = useState("");
   const [version, setVersion] = useState(0);
   const [editorSeed, setEditorSeed] = useState("");
@@ -162,18 +168,22 @@ function DocumentSession({ identity, collection, externalId }: {
     initialized.current = true;
     setMarkdown(data.content);
     setBaseline(data.content);
+    const rows = attributeRows(data.metadata);
+    setOriginal(rows);
+    setAttributes(rows);
     setVersion(data.version);
     setCharacters(data.content.length);
     setEditorSeed(data.content);
     setEditorKey((key) => key + 1);
     const saved = readEditorDraft(draftKey);
-    if (saved?.markdown !== data.content) setDraft(saved);
+    if (saved && (saved.markdown !== data.content ||
+        (saved.attributes && !sameAttributes(saved.attributes, rows)))) setDraft(saved);
   }, [contentQuery.data, draftKey]);
 
-  const dirty = markdown !== baseline;
+  const dirty = changed || markdown !== baseline;
 
   const saveDraft = useCallback((silent = false) => {
-    const payload: EditorDraft = { markdown: markdownRef.current, savedAt: Date.now(), version };
+    const payload: EditorDraft = { markdown: markdownRef.current, attributes, savedAt: Date.now(), version };
     try {
       writeEditorDraft(draftKey, payload);
       setDraft(payload);
@@ -181,7 +191,7 @@ function DocumentSession({ identity, collection, externalId }: {
     } catch {
       if (!silent) toast.error(t("editor.draftFailed"));
     }
-  }, [draftKey, t, version]);
+  }, [draftKey, t, version, attributes]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -200,25 +210,32 @@ function DocumentSession({ identity, collection, externalId }: {
   }, [dirty]);
 
   const submitMutation = useMutation({
-    mutationFn: (submitted: string) =>
-      api.upsertText(collection, {
+    mutationFn: (submitted: string) => {
+      if (!metadata) throw new Error(t("studio.invalid"));
+      return api.upsertText(collection, {
+        expect_version: version,
+        metadata: changed ? metadata : undefined,
         external_id: externalId,
         title: contentQuery.data?.title,
         content: submitted,
         publication_status: publication.publicationStatus,
         valid_from: publication.formalOnly ? publication.validFrom.trim() : undefined,
         source_format: contentQuery.data?.source_format || "md",
-      }),
+      });
+    },
     onSuccess: (receipt, submitted) => {
       publication.setConfirmed(false);
       setVersion(receipt.version);
       setBaseline(submitted);
+      setOriginal(attributes);
       if (markdownRef.current === submitted) {
         removeEditorDraft(draftKey);
         setDraft(null);
       }
       toast.success(t("editor.submitted", { version: receipt.version }));
       qc.invalidateQueries({ queryKey: ["documents", collection] });
+      qc.invalidateQueries({ queryKey: ["versions", collection, receipt.lineage_id] });
+      qc.invalidateQueries({ queryKey: ["commits", collection] });
       qc.invalidateQueries({ queryKey: ["document-content", collection, externalId] });
     },
     onError: (err: Error) => toast.error(err.message),
@@ -245,12 +262,18 @@ function DocumentSession({ identity, collection, externalId }: {
         dirty={dirty}
         editable={editable}
         submitting={submitMutation.isPending}
-        needsConfirmation={publication.needsConfirmation}
+        needsConfirmation={!metadata || publication.needsConfirmation}
         onBack={goBack}
         onSaveDraft={() => saveDraft(false)}
         onSubmit={() => submitMutation.mutate(markdown)}
       />
 
+      {editable && <DocumentAttributes rows={attributes} disabled={submitMutation.isPending}
+        clearing={!!original.length && !attributes.length}
+        update={rows => { publication.setConfirmed(false); setAttributes(rows); }} />}
+      {submitMutation.error instanceof ApiError && submitMutation.error.status === 409 && (
+        <p role="alert" className="mb-2 text-xs text-delta-shifted">{t("studio.conflict")}</p>
+      )}
       {editable && publication.formalOnly && (
         <div className="mb-3 grid items-end gap-3 sm:grid-cols-2">
           <EffectiveDate publication={publication} disabled={submitMutation.isPending} />
@@ -290,6 +313,7 @@ function DocumentSession({ identity, collection, externalId }: {
             onRestoreDraft={() => {
               if (!draft) return;
               publication.setConfirmed(false);
+              setAttributes(draft.attributes ?? original);
               setEditorSeed(draft.markdown);
               setMarkdown(draft.markdown);
               setCharacters(draft.markdown.length);

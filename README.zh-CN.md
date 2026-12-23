@@ -47,6 +47,12 @@
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面图" width="680" />
 </p>
 
+## Delta Studio v0.3.9 更新
+
+- 新建 Markdown 文档时可填写 `department` 等属性。编辑器支持修改属性、恢复草稿，在版本对比页可以核对字段变化。若其他人已提交新版，旧版提交会返回 HTTP 409，方便先核对再修改。
+- 在文档列表筛选多版本或含视觉内容的文档，直接进入单篇检索。最新和历史时点的文本检索支持按属性等值、集合和日期范围筛选。附图检索也会保留所选文档范围。
+- 固定一组结果作为对照，调整查询后查看共同、新增和移除的命中。可打开变更章节的新旧正文，或将两次请求与结果导出为 JSON。导出文件可能包含文档原文。
+
 ## 界面展示
 
 以下为英文亮色界面，使用公开示例文档。
@@ -164,7 +170,7 @@ pip install deltarag
 deltarag
 ```
 
-默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.8 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.8)。
+默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.9 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.9)。
 
 ### 使用命令行
 

@@ -15,7 +15,10 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
+import { DocumentScope } from "@/components/search/DocumentScope";
+import { MetadataFilters, compileFilters, type Filter } from "@/components/search/MetadataFilters";
+import { RunReview, ChangeReview, type Run } from "@/components/search/RunReview";
 import { api } from "@/api/client";
 import type {
   FusionMode,
@@ -130,6 +133,7 @@ function SearchResultCard({
           <Button
             variant="ghost"
             size="sm"
+            aria-label={t("api.copy")}
             onClick={copyEnvelope}
             className="h-6 px-2 text-[11px]"
           >
@@ -213,7 +217,16 @@ function SearchResultCard({
 }
 
 export function SearchPlaygroundPage() {
-  const { activeCollection } = useWorkspaceStore();
+  const activeCollection = useWorkspaceStore(s => s.activeCollection);
+  return <SearchConsole key={activeCollection} activeCollection={activeCollection} />;
+}
+
+function SearchConsole({ activeCollection }: { activeCollection: string }) {
+  const [params] = useSearchParams();
+  const diffDocument = params.get("document") ?? "";
+  const [filters, setFilters] = useState<Filter[]>([]);
+  const metadata = compileFilters(filters);
+  const [baseline, pin] = useState<Run | null>(null);
   const { t } = useI18n();
 
   const [query, setQuery] = useState("");
@@ -223,13 +236,11 @@ export function SearchPlaygroundPage() {
   const [intentRouting, setIntentRouting] = useState(false);
   const [treeBoost, setTreeBoost] = useState(true);
   const [outlineRerank, setOutlineRerank] = useState(false);
-  const [diffDocument, setDiffDocument] = useState("");
   const [atTime, setAtTime] = useState("");
   const [atTxTime, setAtTxTime] = useState("");
   const [topK, setTopK] = useState(5);
   const [queryImage, setQueryImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [result, setResult] = useState<SearchResponse | null>(null);
   const [previewTarget, setPreviewTarget] = useState<DocumentReaderTarget | null>(null);
   const imgInputRef = useRef<HTMLInputElement>(null);
 
@@ -237,14 +248,20 @@ export function SearchPlaygroundPage() {
     queryKey: ["commits", activeCollection],
     queryFn: () => api.listCommits(activeCollection, 12),
   });
-  const { data: documents = [] } = useQuery({
-    queryKey: ["search-diff-documents", activeCollection],
+  const { data: documents = [], isLoading, error, refetch } = useQuery({
+    queryKey: ["documents", activeCollection, "active"],
     queryFn: () => api.listDocuments(activeCollection, false),
-    enabled: Boolean(activeCollection) && !queryImage,
+    enabled: Boolean(activeCollection),
   });
   const scopedDocument = documents.find((doc) => doc.lineage_id === diffDocument);
-  const selectedDiffDocument = documents.find((doc) => doc.lineage_id === diffDocument && doc.current_version > 1);
-  const canSearch = Boolean(query.trim() || queryImage || (temporalMode === "timeline_diff" && selectedDiffDocument));
+  const selectedDiffDocument = scopedDocument && scopedDocument.current_version > 1 ? scopedDocument : undefined;
+  function blocked(mode: SearchTemporalMode) {
+    if (diffDocument && (!scopedDocument || error)) return isLoading ? "…" : t("studio.scopeError");
+    if (mode === "timeline_diff" && diffDocument && (!selectedDiffDocument || queryImage)) return t("studio.needVersions");
+    if (filters.length && (queryImage || mode === "timeline_diff" || outlineRerank || intentRouting)) return t("studio.textOnly");
+    return metadata === null ? t("studio.invalid") : "";
+  }
+  const canSearch = !blocked(temporalMode) && Boolean(query.trim() || queryImage || (temporalMode === "timeline_diff" && selectedDiffDocument));
 
   const searchMutation = useMutation({
     mutationFn: async (override?: {
@@ -254,6 +271,10 @@ export function SearchPlaygroundPage() {
     }) => {
       const q = override?.query ?? query;
       const mode = override?.temporal_mode ?? temporalMode;
+      const timestamp = new Date().toISOString();
+      const document = scopedDocument?.title || scopedDocument?.external_id;
+      const reason = blocked(mode);
+      if (reason) throw new Error(reason);
       const pit = override?.at_time !== undefined ? override.at_time : atTime;
       const request = {
         query: q,
@@ -267,13 +288,14 @@ export function SearchPlaygroundPage() {
       };
       const diff = mode === "timeline_diff" && selectedDiffDocument;
       if (!queryImage && (diff || ((outlineRerank || intentRouting) && mode !== "timeline_diff"))) {
-        const routed = await api.retrieve(activeCollection, {
+        const options = {
           ...request,
           lineage_id: diff ? selectedDiffDocument.lineage_id : scopedDocument?.lineage_id,
           intent_routing: !diff && intentRouting,
           merge_evidence: !diff,
           outline_rerank: !diff && outlineRerank ? true : undefined,
-        });
+        };
+        const routed = await api.retrieve(activeCollection, options);
         const search: SearchResponse = routed.search ?? {
           collection: activeCollection,
           query: q,
@@ -283,24 +305,23 @@ export function SearchPlaygroundPage() {
           hits: [],
           timings: { embed_ms: 0, recall_ms: 0, rerank_ms: 0, total_ms: routed.latency_ms },
         };
-        return {
+        return { timestamp, document, request: options, result: {
           ...search,
           timings: { ...search.timings, total_ms: routed.latency_ms },
           section_changes: routed.section_changes ?? search.section_changes,
           outline_rerank: routed.outline_rerank,
-        };
+        } };
       }
-      return api.search(activeCollection, { ...request, image: queryImage, lineage_ids: !queryImage && scopedDocument && mode !== "timeline_diff" ? [scopedDocument.lineage_id] : undefined });
+      const options = {
+        ...request, metadata_filter: metadata ?? undefined,
+        lineage_ids: scopedDocument ? [scopedDocument.lineage_id] : undefined,
+      };
+      const result = await api.search(activeCollection, { ...options, image: queryImage });
+      return { result, timestamp, document, request: { ...options, image: queryImage?.name } };
     },
-    onSuccess: (res) => setResult(res),
-    onError: (err: Error) => toast.error(err.message),
   });
-
-  // Clear stale search results when switching knowledge base
-  useEffect(() => {
-    setResult(null);
-    setDiffDocument("");
-  }, [activeCollection]);
+  const run = searchMutation.data;
+  const result = run?.result ?? null;
 
   // Ensure blob preview URL is revoked on unmount or replacement
   useEffect(() => {
@@ -354,7 +375,7 @@ export function SearchPlaygroundPage() {
           className="flex items-center gap-1.5 sm:gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (canSearch) searchMutation.mutate(undefined);
+            if (canSearch && !searchMutation.isPending) searchMutation.mutate(undefined);
           }}
         >
           <div className="relative min-w-0 flex-1">
@@ -375,6 +396,7 @@ export function SearchPlaygroundPage() {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) attachImage(f);
+              e.target.value = "";
             }}
           />
           <Button
@@ -533,29 +555,17 @@ export function SearchPlaygroundPage() {
                 size="sm"
                 value={String(topK)}
                 onValueChange={(next) => setTopK(Number(next))}
-                options={[1, 3, 5, 8, 10].map((k) => ({ value: String(k), label: String(k) }))}
+                options={[1, 3, 5, 8, 10, 20, 30].map((k) => ({ value: String(k), label: String(k) }))}
               />
             </label>
           </div>
         </div>
 
-        {!queryImage && (
-          <label className="flex flex-wrap items-center gap-2 text-xs text-fg-secondary">
-            {t(temporalMode === "timeline_diff" ? "search.diffDocument" : "lab.documentScope")}
-            <OptionSelect
-              className="w-full sm:w-72"
-              size="sm"
-              value={(temporalMode === "timeline_diff" ? selectedDiffDocument : scopedDocument)?.lineage_id ?? "all"}
-              onValueChange={(value) => setDiffDocument(value === "all" ? "" : value)}
-              options={[
-                { value: "all", label: t("search.diffAllDocuments") },
-                ...documents.filter((doc) => temporalMode !== "timeline_diff" || doc.current_version > 1).map((doc) => ({
-                  value: doc.lineage_id, label: doc.title || doc.external_id,
-                })),
-              ]}
-            />
-          </label>
-        )}
+        <DocumentScope documents={documents} temporalMode={temporalMode} hasImage={!!queryImage}
+          isLoading={isLoading} retry={error ? () => refetch() : undefined} />
+        <MetadataFilters rows={filters} update={setFilters} />
+        {blocked(temporalMode) && <p role="status" className="text-xs text-fg-secondary">{blocked(temporalMode)}</p>}
+        {searchMutation.error && <p role="alert" className="break-words text-xs text-red-500">{searchMutation.error.message}</p>}
 
         {/* Point-in-Time Snapshot Picker */}
         {temporalMode === "point_in_time" && (
@@ -612,6 +622,8 @@ export function SearchPlaygroundPage() {
           {presetQueries.map((p) => (
             <button
               key={p.label}
+              disabled={searchMutation.isPending || !!blocked(p.mode)}
+              title={blocked(p.mode) || p.q}
               type="button"
               onClick={() => {
                 setQuery(p.q);
@@ -629,7 +641,7 @@ export function SearchPlaygroundPage() {
                   at_time: p.mode === "point_in_time" ? fallbackPit || null : null,
                 });
               }}
-              className="rounded-full border border-hairline bg-sidebar px-2.5 py-0.5 text-fg-secondary hover:border-hairline-strong hover:bg-muted/70 hover:text-fg transition-colors cursor-pointer"
+              className="disabled:opacity-50 disabled:cursor-not-allowed rounded-full border border-hairline bg-sidebar px-2.5 py-0.5 text-fg-secondary hover:border-hairline-strong hover:bg-muted/70 hover:text-fg transition-colors cursor-pointer"
             >
               {p.label}
             </button>
@@ -640,7 +652,7 @@ export function SearchPlaygroundPage() {
       {/* DeltaAtlas #3: Optical Prism Multi-Channel Retrieval Ray-Tracing */}
       <PrismRetrievalFlow
         query={result?.query ?? query}
-        hasImage={Boolean(queryImage)}
+        hasImage={run ? "image" in run.request && Boolean(run.request.image) : Boolean(queryImage)}
         temporalMode={result?.temporal_mode ?? temporalMode}
         fusionMode={result?.fusion_mode ?? fusionMode ?? "potas"}
         treeBoost={result?.tree_boost_enabled ?? treeBoost}
@@ -669,24 +681,10 @@ export function SearchPlaygroundPage() {
             </div>
           </div>
 
+          {run && <RunReview current={run} baseline={baseline} pin={pin} />}
           {result.section_changes && (
-            <Card className="space-y-2 p-3">
-              <p className="text-xs font-medium text-fg">
-                {t("search.sectionChanges")} · v{result.section_changes.version_a} → v{result.section_changes.version_b}
-              </p>
-              {result.section_changes.changes.length === 0 && <p className="text-xs text-fg-muted">{t("search.noSectionChanges")}</p>}
-              <ul className="space-y-1">
-                {result.section_changes.changes.slice(0, 8).map((change) => (
-                  <li key={`${change.change_type}-${change.section_path}`} className="text-[11px] text-fg-secondary">
-                    <span className="font-mono uppercase">{change.change_type}</span>{" "}
-                    {change.previous_section_path && `${change.previous_section_path} → `}{change.section_path}
-                    {(change.page_a != null || change.page_b != null) && (
-                      <span className="ml-1 font-mono text-fg-muted">p. {change.page_a ?? "—"} → {change.page_b ?? "—"}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            <ChangeReview key={run?.timestamp} data={result.section_changes}
+              collection={result.collection} preview={setPreviewTarget} />
           )}
 
           {result.outline_rerank && (

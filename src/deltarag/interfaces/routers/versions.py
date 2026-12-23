@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from deltarag.engine.editor_versions import version_metadata
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.deps import RequestAccess
 from deltarag.models import (
@@ -24,6 +25,14 @@ def create_router(svc: DeltaRAGService, access: RequestAccess) -> APIRouter:
         await access.assert_collection_access(request, name, required_permission="docs:read")
         try:
             return await svc.list_versions(lineage_id, collection_name=name)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @router.get("/api/v1/collections/{name}/lineages/{lineage_id}/versions/{version}/metadata")
+    async def metadata(name: str, lineage_id: str, version: int, request: Request) -> dict[str, str]:
+        await access.assert_collection_access(request, name, required_permission="docs:read")
+        try:
+            return await version_metadata(svc.storage, name, lineage_id, version)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 

@@ -18,6 +18,7 @@ from scipy.optimize import linear_sum_assignment
 from scipy.sparse import csr_matrix
 
 from deltarag.config import LabConfig
+from deltarag.engine.editor_versions import TextWriteGuard
 from deltarag.engine.hasher import (
     compute_embed_cache_key,
     compute_phash,
@@ -932,6 +933,7 @@ class DeltaDiffEngine:
         ingest_lease: IngestLease | None = None,
         metadata: dict[str, str] | KeepMetadata = KEEP_METADATA,
         source_digest: str = "",
+        write_guard: TextWriteGuard | None = None,
     ) -> DiffReceipt:
         check_publication(
             collection, publication_status, valid_from, title, source_filename or "",
@@ -950,6 +952,10 @@ class DeltaDiffEngine:
             while attempt < MAX_CONCURRENCY_RETRIES:
                 async with self._hold_document_write(collection.collection_id, external_id) as lost:
                     while not lost.is_set():
+                        if write_guard is not None:
+                            source_digest = await write_guard.prepare(
+                                self.storage, collection.collection_id, external_id, source_digest,
+                            )
                         try:
                             return await self._upsert_once(
                                 collection=collection,

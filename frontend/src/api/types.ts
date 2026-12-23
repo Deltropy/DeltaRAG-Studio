@@ -897,6 +897,7 @@ export interface SharedConversation extends ConversationShare {
 }
 
 export interface EditorDocumentContent {
+  metadata: Record<string, string>;
   external_id: string;
   title: string;
   source_format: string;

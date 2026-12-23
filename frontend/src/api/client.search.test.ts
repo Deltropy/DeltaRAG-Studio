@@ -68,3 +68,20 @@ it("inherits platform fusion and keeps document scope on normal and routed searc
   expect(bodies[1]).toMatchObject({ lineage_id: "doc", intent_routing: true, merge_evidence: true });
   for (const body of bodies) expect(body).not.toHaveProperty("fusion_mode");
 });
+
+it("sends metadata together with scope and preserves repeated multipart selectors", async () => {
+  const mock = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+  vi.stubGlobal("fetch", mock);
+  const base = {
+    query: "orchid", temporal_mode: "latest", latency_mode: "fast", lineage_ids: ["a", "b"],
+  } as const;
+  const params = { ...base, lineage_ids: [...base.lineage_ids] };
+  const metadata_filter = { department: { in: ["A", "B"] } };
+  await api.search("test", { ...params, metadata_filter });
+  expect(JSON.parse(String(mock.mock.calls[0][1].body))).toMatchObject({ metadata_filter, lineage_ids: ["a", "b"] });
+  const image = new File(["test"], "query.png");
+  await api.search("test", { ...params, image });
+  expect((mock.mock.calls[1][1].body as FormData).getAll("lineage_ids")).toEqual(["a", "b"]);
+  expect(() => api.search("test", { ...params, image, metadata_filter })).toThrow();
+  expect(mock).toHaveBeenCalledTimes(2);
+});

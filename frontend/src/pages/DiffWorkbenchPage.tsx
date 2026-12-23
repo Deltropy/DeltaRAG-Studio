@@ -19,6 +19,7 @@ import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "@/api/client";
 import type { DiffAction, DiffEvent, Modality } from "@/api/types";
+import { AttributeDiff } from "@/components/diff/AttributeDiff";
 import { ChunkDiffCard } from "@/components/diff/ChunkDiffCard";
 import { DeltaReceiptBanner } from "@/components/diff/DeltaReceiptBanner";
 import { LineageRiverCanvas } from "@/components/diff/LineageRiverCanvas";
@@ -109,7 +110,10 @@ export function DiffWorkbenchPage() {
   }, [activeVersion, actionFilter, modalityFilter]);
 
   useEffect(() => {
-    if (filteredEvents.length > 0 && !selectedEvent) {
+    if (!filteredEvents.length) {
+      setSelectedEvent(null);
+      setMobileInspectorOpen(false);
+    } else if (!selectedEvent || !filteredEvents.includes(selectedEvent)) {
       const firstChange =
         filteredEvents.find((e) => e.action === "inserted" || e.action === "shifted") ??
         filteredEvents[0];
@@ -302,6 +306,9 @@ export function DiffWorkbenchPage() {
           )}
         </div>
       </div>
+
+      {activeVersion && <AttributeDiff collection={activeCollection} lineageId={lineageId}
+        version={activeVersion.version} />}
 
       {/* Desktop 3-Column Resizable Workbench (>= lg) OR Responsive Mobile Stacked Workbench (< lg) */}
       {isDesktopWorkbench ? (
