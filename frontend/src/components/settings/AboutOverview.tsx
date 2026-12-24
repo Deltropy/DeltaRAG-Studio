@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Compass,
   Download,
-  Globe,
   Loader2,
   RefreshCw,
 } from "lucide-react";
@@ -13,7 +12,7 @@ import { Switch } from "@/components/ui/Switch";
 import { BrandLogo, OrganizationLogo } from "@/components/ui/BrandLogo";
 import { Badge, Button } from "@/components/ui/primitives";
 import { toBcp47Locale, useI18n, type Locale } from "@/i18n";
-import { ORGANIZATION_NAME, ORGANIZATION_URL, PRODUCT_NAME, PRODUCT_URL } from "@/lib/brand";
+import { ORGANIZATION_NAME, ORGANIZATION_URL, PRODUCT_NAME } from "@/lib/brand";
 import { usePwaStore } from "@/stores/pwaStore";
 import { useUpdateStore } from "@/stores/updateStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -93,16 +92,6 @@ export function AboutOverview() {
           >
             <OrganizationLogo className="size-3.5 shrink-0" decorative />
             deltropy.com
-            <ArrowUpRight className="size-3 opacity-70" aria-hidden="true" />
-          </a>
-          <a
-            href={PRODUCT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card/80 px-3 text-xs font-medium text-fg-secondary transition-colors hover:border-hairline-strong hover:text-fg"
-          >
-            <Globe className="size-3.5 shrink-0" aria-hidden="true" />
-            deltropy.com/product/deltarag
             <ArrowUpRight className="size-3 opacity-70" aria-hidden="true" />
           </a>
           <RepositoryStarLink detailed />
