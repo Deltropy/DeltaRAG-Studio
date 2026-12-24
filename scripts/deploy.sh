@@ -56,6 +56,16 @@ RELEASE_API_URL="${DELTARAG_RELEASE_API_URL:-}"
 # the repository name (pyproject.toml Repository / RELEASE_REPO). A guard test
 # in tests/test_deploy_script.py fails when these drift apart.
 IMAGE_REPO="${DELTARAG_IMAGE_REPO:-ghcr.io/deltropy/deltarag-studio}"
+# Older scheduler runners may export the previous official endpoints.
+legacy_repo="deltarag-studio/deltarag"
+legacy_image="ghcr.io/$legacy_repo"
+if [ "$(printf '%s' "$RELEASE_REPO" | tr '[:upper:]' '[:lower:]')" = "$legacy_repo" ]; then
+  RELEASE_REPO="Deltropy/DeltaRAG-Studio"
+fi
+if [ "$(printf '%s' "$RELEASE_API_URL" | tr '[:upper:]' '[:lower:]')" = "https://api.github.com/repos/$legacy_repo/releases/latest" ]; then
+  RELEASE_API_URL="https://api.github.com/repos/Deltropy/DeltaRAG-Studio/releases/latest"
+fi
+if [ "$IMAGE_REPO" = "$legacy_image" ]; then IMAGE_REPO="ghcr.io/deltropy/deltarag-studio"; fi
 DOCLING_SERVE_IMAGE="ghcr.io/docling-project/docling-serve:v1.41.0"
 USE_DOCLING=0
 
@@ -327,6 +337,11 @@ elif [ -s "$IMAGE_STATE" ]; then
   DELTARAG_IMAGE="$(cat "$IMAGE_STATE")"
   BUILD=0
 fi
+# Preserve holds without a source unless the recorded image is from the old registry.
+legacy_failure_source="$IMAGE_REPO"
+case "${DELTARAG_IMAGE:-}" in
+  "$legacy_image":*|"$legacy_image"@*) legacy_failure_source="$legacy_image" ;;
+esac
 export DELTARAG_BUILD_TARGET
 case "$BIND_HOST" in
   localhost) APP_BIND=127.0.0.1 ;;
@@ -423,10 +438,13 @@ write_autoupdate_runner() {
       printf 'export DELTARAG_COOKIE_SECURE=%s\n' "$(shell_quote "$DELTARAG_COOKIE_SECURE")"
     fi
     if [ -n "${DELTARAG_RELEASE_REPO:-}" ]; then
-      printf 'export DELTARAG_RELEASE_REPO=%s\n' "$(shell_quote "$DELTARAG_RELEASE_REPO")"
+      printf 'export DELTARAG_RELEASE_REPO=%s\n' "$(shell_quote "$RELEASE_REPO")"
     fi
     if [ -n "${DELTARAG_RELEASE_API_URL:-}" ]; then
-      printf 'export DELTARAG_RELEASE_API_URL=%s\n' "$(shell_quote "$DELTARAG_RELEASE_API_URL")"
+      printf 'export DELTARAG_RELEASE_API_URL=%s\n' "$(shell_quote "$RELEASE_API_URL")"
+    fi
+    if [ -n "${DELTARAG_IMAGE_REPO:-}" ]; then
+      printf 'export DELTARAG_IMAGE_REPO=%s\n' "$(shell_quote "$IMAGE_REPO")"
     fi
     printf 'exec %s\n' "$tick_cmd"
   } > "$AUTOUPDATE_RUNNER.tmp"
@@ -760,9 +778,10 @@ auto_update_status() {
   cur_ver=$(read_current_version 2>/dev/null || echo "unknown")
   echo "Auto-update status ($AUTOUPDATE_SLUG)"
   echo "  Mode:            $MODE (data: $DATA_DIR_ABS)"
+  echo "  Image source:    $IMAGE_REPO"
   echo "  Current version: $cur_ver"
   if [ -f "$FAILED_TAGS" ]; then
-    held=$(awk '$2 >= 3 && !seen[$1]++ { printf "%s ", $1 }' "$FAILED_TAGS")
+    held=$(awk -v repo="$IMAGE_REPO" -v legacy="$legacy_failure_source" '($3 ? $3 : legacy) == repo && $2 >= 3 && !seen[$1]++ { printf "%s ", $1 }' "$FAILED_TAGS")
     if [ -n "$held" ]; then
       echo "  Held back:       ${held% } after three failed upgrades. Remove $FAILED_TAGS to retry."
     fi
@@ -877,7 +896,7 @@ auto_update_once() {
     exit 0
   fi
 
-  failures=$(awk -v tag="$latest_tag" '$1 == tag { count=$2 } END { print count+0 }' "$FAILED_TAGS" 2>/dev/null || true)
+  failures=$(awk -v tag="$latest_tag" -v repo="$IMAGE_REPO" -v legacy="$legacy_failure_source" '$1 == tag && ($3 ? $3 : legacy) == repo { count=$2 } END { print count+0 }' "$FAILED_TAGS" 2>/dev/null || true)
   if [ "${failures:-0}" -ge 3 ]; then
     autoupdate_log "Skipping $latest_tag after three failed upgrades."
     exit 0
@@ -957,7 +976,7 @@ if [ "$PLAN" -eq 1 ]; then
       printf 'action=auto-sync-once\nmode=%s\ndata=%s\nroot=%s\n' "$MODE" "$DATA_DIR_ABS" "$SYNC_ROOT"
       ;;
     auto-update-once)
-      printf 'action=auto-update-once\nmode=%s\ndata=%s\nrepo=%s\n' "$MODE" "$DATA_DIR_ABS" "$RELEASE_REPO"
+      printf 'action=auto-update-once\nmode=%s\ndata=%s\nrepo=%s\nimage_repo=%s\n' "$MODE" "$DATA_DIR_ABS" "$RELEASE_REPO" "$IMAGE_REPO"
       ;;
     *)
       printf 'action=%s\nmode=%s\ndata=%s\nservices=app%s\nimage=%s\nproxy=%s\ndomain=%s\n' \
@@ -1187,7 +1206,7 @@ case "$ACTION" in
     if [ "$UPGRADE" -eq 1 ]; then
       if ! upgrade_stack; then
         if [ -n "$AUTO_TAG" ]; then
-          printf '%s %s\n' "$AUTO_TAG" "$((AUTO_FAILURES + 1))" >> "$FAILED_TAGS"
+          printf '%s %s %s\n' "$AUTO_TAG" "$((AUTO_FAILURES + 1))" "$IMAGE_REPO" >> "$FAILED_TAGS"
           autoupdate_log "Upgrade to $AUTO_TAG failed (attempt $((AUTO_FAILURES + 1))/3)."
         fi
         exit 1

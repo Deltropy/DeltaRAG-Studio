@@ -451,3 +451,37 @@ def test_deployment_scripts_pull_from_the_repository_ghcr_path():
             else (ROOT / name).read_text(encoding="utf-8")
         assert "ghcr.io/deltarag-studio/deltarag" not in text, name
         assert expected in text, name
+
+
+def test_auto_update_migrates_old_runner_and_held_release(tmp_path, docker_stub):
+    env, log = docker_stub
+    data = tmp_path / "legacy"
+    _make_database(data)
+    old = "ghcr.io/deltarag-studio/deltarag"
+    current = "ghcr.io/deltropy/deltarag-studio"
+    (data / ".deployment-image").write_text(f"{old}:v0.3.8\n")
+    (data / ".deployment-version").write_text("v0.3.8\n")
+    (data / ".autoupdate-failed").write_text("v0.3.10 3\n")
+    release = tmp_path / "release.json"
+    release.write_text(json.dumps({"tag_name": "v0.3.10"}))
+    env.update(DELTARAG_RELEASE_REPO="DeltaRAG-Studio/DeltaRAG", DELTARAG_IMAGE_REPO=old,
+               DELTARAG_RELEASE_API_URL=release.as_uri())
+    args = ("--data-dir", data, "--auto-update-once")
+    plan = _run(*args, "--plan", env=env).stdout
+    assert "repo=Deltropy/DeltaRAG-Studio" in plan and f"image_repo={current}" in plan
+    _run(*args, env=env)
+    assert f"pull {current}:v0.3.10" in log.read_text()
+    assert f"pull {old}" not in log.read_text()
+
+
+def test_auto_update_respects_custom_source_and_its_own_hold(tmp_path, docker_stub):
+    env, log = docker_stub
+    data = tmp_path / "mirror"
+    _make_database(data)
+    mirror = "registry.example.org/org/studio"
+    (data / ".autoupdate-failed").write_text(f"v0.3.10 3 {mirror}\n")
+    release = tmp_path / "release.json"
+    release.write_text(json.dumps({"tag_name": "v0.3.10"}))
+    env.update(DELTARAG_IMAGE_REPO=mirror, DELTARAG_RELEASE_API_URL=release.as_uri())
+    assert "Skipping v0.3.10" in _run("--data-dir", data, "--auto-update-once", env=env).stdout
+    assert not log.exists() or "pull " not in log.read_text()

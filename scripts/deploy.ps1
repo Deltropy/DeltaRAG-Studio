@@ -82,6 +82,10 @@ $logFile = Join-Path $dataDirAbs "autoupdate.log"
 $lockFile = Join-Path $dataDirAbs ".autoupdate.lock"
 $releaseRepo = if ($env:DELTARAG_RELEASE_REPO) { $env:DELTARAG_RELEASE_REPO } else { "Deltropy/DeltaRAG-Studio" }
 $imageRepo = if ($env:DELTARAG_IMAGE_REPO) { $env:DELTARAG_IMAGE_REPO } else { "ghcr.io/deltropy/deltarag-studio" }
+$legacyRepo = "DeltaRAG-Studio/DeltaRAG"
+$legacyImage = "ghcr.io/$legacyRepo".ToLowerInvariant()
+if ($releaseRepo -eq $legacyRepo) { $releaseRepo = "Deltropy/DeltaRAG-Studio" }
+if ($imageRepo -eq $legacyImage) { $imageRepo = "ghcr.io/deltropy/deltarag-studio" }
 $doclingServeImage = "ghcr.io/docling-project/docling-serve:v1.41.0"
 $slug = ("$mode-" + ($DataDir -replace '^\./', '')).ToLowerInvariant() -replace '[^a-z0-9]+', '-' -replace '^-|-$', ''
 $taskName = "DeltaRAG-AutoUpdate-$slug"
@@ -163,6 +167,9 @@ function Write-AutoLog([string]$Message) {
 function Get-LatestReleaseTag {
   try {
     $releaseApi = if ($env:DELTARAG_RELEASE_API_URL) { $env:DELTARAG_RELEASE_API_URL } else { "https://api.github.com/repos/$releaseRepo/releases/latest" }
+    if ($releaseApi -eq "https://api.github.com/repos/$legacyRepo/releases/latest") {
+      $releaseApi = "https://api.github.com/repos/Deltropy/DeltaRAG-Studio/releases/latest"
+    }
     $resp = Invoke-RestMethod -Uri $releaseApi -Headers @{ "User-Agent" = "DeltaRAG-Deploy/1.0" } -TimeoutSec 15
     $tag = [string]$resp.tag_name
     if ($tag -match '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$') { return $tag }
@@ -243,6 +250,7 @@ if ($Plan) {
   Write-Output "mode=$mode" "data=$DataDir" "services=$($services -join ' ')" "image=$plannedImage" "proxy=$Proxy" "domain=$Domain"
   Write-Output "build_target=$buildTarget"
   Write-Output "docling_image=$plannedDocling"
+  if ($AutoUpdate -or $AutoUpdateOnce) { Write-Output "repo=$releaseRepo" "image_repo=$imageRepo" }
   if ($AutoUpdate) {
     Write-Output "action=auto-update" "interval=${IntervalMinutes}m" "scheduler=task-scheduler" "command=$(Get-TickArgs)"
   } elseif ($AutoUpdateOnce) {
@@ -328,7 +336,10 @@ if ($AutoUpdateOnce) {
     exit 0
   }
   if (Test-Path $failedTags) {
-    $failureCount = @(Get-Content $failedTags | Where-Object { $_ -eq $latest }).Count
+    $legacyInstall = $recordedImage -like "$($legacyImage):*" -or $recordedImage -like "$legacyImage@*"
+    $failureCount = @(Get-Content $failedTags | Where-Object {
+      $_ -eq "$latest $imageRepo" -or ($_ -eq $latest -and -not $legacyInstall)
+    }).Count
   }
   if ($failureCount -ge 3) {
     Write-AutoLog "Skipping $latest after three failed upgrades."
@@ -438,7 +449,7 @@ try {
   }
 } catch {
   if ($latest) {
-    Add-Content -Path $failedTags -Value $latest
+    Add-Content -Path $failedTags -Value "$latest $imageRepo"
     Write-AutoLog "Upgrade to $latest failed (attempt $($failureCount + 1)/3)."
   }
   throw
