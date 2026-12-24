@@ -136,7 +136,7 @@ chmod +x scripts/demo_reset.sh
 | `DELTARAG_DEMO_SANDBOX_DIR` | 生产 SQLite 路径旁的 `demo-sandbox` | 演示数据库和文件的独立目录 |
 | `DELTARAG_DEMO_FULL_DATA_DIR` | `./data/demo-full` | `--demo-full` 部署的数据目录（生产库 + `demo-sandbox/`） |
 | `DELTARAG_DEMO_PRODUCTION_DATA_DIR` | `./data/demo-production` | 演示 Compose 部署中的生产数据目录 |
-| `DELTARAG_DEMO_WORKSPACE_NAME` | `Delta Studio Live Demo` | 演示工作区名称 |
+| `DELTARAG_DEMO_WORKSPACE_NAME` | `DeltaRAG Studio Live Demo` | 演示工作区名称 |
 | `DELTARAG_DEMO_RESET_INTERVAL_HOURS` | `6` | 前端提示条显示的定时重置周期（小时） |
 | `DELTARAG_DEMO_RATE_LIMIT_RPM` | `60` | 单 IP 每分钟请求限额（后端兜底限流） |
 | `DELTARAG_TRUSTED_PROXY_IPS` | 空 | 逗号分隔的可信反向代理 IP。部署 Caddy 或 Nginx 时填写直接连接应用的代理 IP，并由代理设置客户端转发头。留空时同一个代理的请求共用后端限额。 |

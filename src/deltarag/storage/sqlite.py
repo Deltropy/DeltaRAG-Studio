@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-import math
 import time
 import uuid
-from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -30,13 +28,14 @@ from deltarag.models import (
     TocNode,
     TocNodeVector,
 )
-from deltarag.retrieval_budget import LEXICAL_TOKEN, bounded_scan, check_query
+from deltarag.retrieval_budget import bounded_scan, check_query
 from deltarag.storage.base import (
     COLLECTION_WITHOUT_CHUNKS,
     StorageBackend,
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
+from deltarag.storage.bm25 import score_rows as _bm25_score_rows
 from deltarag.storage.chat_previews import ChatPreviewStore
 from deltarag.storage.document_leases import DocumentLeaseStore
 from deltarag.storage.ingest_jobs import (
@@ -101,46 +100,6 @@ def _unpack_vec(blob: bytes | None) -> list[float] | None:
     if blob is None:
         return None
     return np.frombuffer(blob, dtype=np.float32).tolist()
-
-
-def _bm25_score_rows(
-    query_text: str, rows: list[tuple[ChunkRecord, str]]
-) -> list[tuple[ChunkRecord, float]]:
-    """Lightweight CJK + English BM25 scorer over candidate texts."""
-    check_query(query_text)
-    term_order = {term: i for i, term in enumerate(dict.fromkeys(LEXICAL_TOKEN.findall(query_text.lower())))}
-    if not term_order or not rows:
-        return []
-
-    matching: list[tuple[ChunkRecord, int, Counter[str]]] = []
-    df: Counter[str] = Counter()
-    total_len = 0
-    for chunk, text in rows:
-        tokens = LEXICAL_TOKEN.findall(text.lower())
-        total_len += len(tokens)
-        counts = Counter(term for term in tokens if term in term_order)
-        if counts:
-            df.update(counts.keys())
-            matching.append((chunk, len(tokens), counts))
-
-    n_docs = len(rows)
-    avgdl = max(1.0, total_len / n_docs)
-    k1 = 1.5
-    b = 0.75
-
-    scored: list[tuple[ChunkRecord, float]] = []
-    for chunk, dl, counts in matching:
-        score = 0.0
-        # Preserve the original addition order and corpus-wide IDF.
-        for term in sorted(counts, key=term_order.__getitem__):
-            tf = counts[term]
-            idf = math.log(1.0 + (n_docs - df[term] + 0.5) / (df[term] + 0.5))
-            score += idf * ((tf * (k1 + 1.0)) / (tf + k1 * (1.0 - b + b * dl / avgdl)))
-        if score > 0.0:
-            scored.append((chunk, round(score, 6)))
-
-    scored.sort(key=lambda x: x[1], reverse=True)
-    return scored
 
 
 def _cosine_search_rows(

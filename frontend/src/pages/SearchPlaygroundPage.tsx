@@ -245,7 +245,7 @@ function SearchConsole({ activeCollection }: { activeCollection: string }) {
   const imgInputRef = useRef<HTMLInputElement>(null);
 
   const { data: commits = [] } = useQuery({
-    queryKey: ["commits", activeCollection],
+    queryKey: ["commits", activeCollection, 12],
     queryFn: () => api.listCommits(activeCollection, 12),
   });
   const { data: documents = [], isLoading, error, refetch } = useQuery({

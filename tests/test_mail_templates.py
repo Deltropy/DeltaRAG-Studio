@@ -62,7 +62,7 @@ def test_verification_html_escapes_dynamic_text_and_keeps_plain_copy() -> None:
     url = 'https://deltarag.example/login?verify=a&b="c"'
     subject, text, html = render_verification_email(username=f"  {name}  ", verify_url=url)
 
-    assert subject == "Confirm your email for Delta Studio"
+    assert subject == "Confirm your email for DeltaRAG Studio"
     assert f"Hi {name}," in text
     assert url in text
     assert "This link expires in 24 hours." in text
@@ -82,9 +82,9 @@ def test_reset_code_is_visible_in_text_and_escaped_in_html() -> None:
     code = '9<9>&"'
     subject, text, html = render_reset_email(username="  ", code=code)
 
-    assert subject == "Your Delta Studio sign-in code"
+    assert subject == "Your DeltaRAG Studio sign-in code"
     assert "Hi there," in text
-    assert f"Your Delta Studio code is {code}." in text
+    assert f"Your DeltaRAG Studio code is {code}." in text
     assert "It expires in 10 minutes." in text
     assert "If you did not ask to reset your password, you can ignore this message." in text
     assert "9&lt;9&gt;&amp;&quot;" in html
@@ -100,12 +100,12 @@ def test_invite_escapes_workspace_role_and_link() -> None:
     url = "https://deltarag.example/invite?token=a&b=1"
     subject, text, html = render_invite_email(workspace=workspace, invite_url=url, role=role)
 
-    assert subject == f"You are invited to {workspace} on Delta Studio"
+    assert subject == f"You are invited to {workspace} on DeltaRAG Studio"
     assert f"invited to the {workspace} workspace as {role}." in text
     assert url in text
     assert "This link expires in 7 days." in text
     assert "Join Q&amp;A &lt;Lab&gt;" in html
-    assert "<title>You are invited to Q&amp;A &lt;Lab&gt; on Delta Studio</title>" in html
+    assert "<title>You are invited to Q&amp;A &lt;Lab&gt; on DeltaRAG Studio</title>" in html
     assert "<strong" in html and "admin&lt;script&gt;" in html
     assert "<Lab>" not in html
     assert "<script>" not in html

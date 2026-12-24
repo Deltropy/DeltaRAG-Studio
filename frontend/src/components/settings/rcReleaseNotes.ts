@@ -1,6 +1,6 @@
 const release = { version: "v0.3.8", date: "2026-12-17", tag: "" };
 
-export const previousReleaseNotes = {
+export const release038 = {
   zh: {
     ...release,
     items: [
@@ -33,9 +33,9 @@ export const previousReleaseNotes = {
   },
 };
 
-const current = { version: "v0.3.9", date: "2026-12-24", tag: "Current" };
+const current = { version: "v0.3.9", date: "2026-12-24", tag: "" };
 
-export const rcReleaseNotes = {
+export const previousReleaseNotes = {
   zh: {
     ...current,
     items: [
@@ -58,6 +58,35 @@ export const rcReleaseNotes = {
       "新しい Markdown 文書に `department` などの属性を追加できます。編集、下書きの復元、版ごとの差分確認に対応しました。ほかの人が先に更新すると、古い版からの送信は HTTP 409 になります。",
       "複数の版や画像を含む文書を絞り込み、文書内を検索できます。最新と過去の時点のテキスト検索では属性の一致、リスト、日付範囲を指定できます。画像検索でも選択した文書を維持します。",
       "結果を固定し、次の検索で共通・追加・削除された項目を確認できます。変更した節の新旧の版を開くか、両方のリクエストと結果を JSON に出力できます。出力には文書の本文が含まれる場合があります。",
+    ],
+  },
+};
+
+const latest = { version: "v0.3.10", date: "2026-12-24", tag: "Current" };
+
+export const rcReleaseNotes = {
+  zh: {
+    ...latest,
+    items: [
+      "本地 BM25 对同分结果优先展示章节路径或正文中包含完整查询的片段，保留大小写和标点。例如，搜索 `AB-12` 时，同分的 `AB/12` 会排在后面。无需重建索引。",
+      "在概览页筛选最近 100 条更新，直接预览历史正文。阅读器、版本对比和目录之间的链接会保留版本，刷新或后退后仍能查看原来的修订。",
+      "恢复 DeltaRAG Studio 名称，更新概览页棱镜动画。请求失败时可重试，只读用户不会看到导入和优化操作。",
+    ],
+  },
+  en: {
+    ...latest,
+    items: [
+      "Local BM25 breaks score ties in favor of a literal query in the section path or body, preserving case and punctuation. For example, `AB-12` ranks ahead of an equally scored `AB/12` when you search for `AB-12`. No reindexing is required.",
+      "Filter the latest 100 updates and preview older text from Overview. Links between the reader, version diff and outline keep your revision across refresh and back navigation.",
+      "The DeltaRAG Studio name is restored. Overview has a new prism animation, retries for failed requests and read-only views that hide import and optimization actions.",
+    ],
+  },
+  ja: {
+    ...latest,
+    items: [
+      "ローカル BM25 では同点の場合、節のパスまたは本文に検索語がそのまま含まれる結果を優先します。大文字と小文字、記号を区別し、`AB-12` の検索では同点の `AB/12` より `AB-12` が先に表示されます。再索引は不要です。",
+      "概要で直近 100 件の更新を絞り込み、過去の本文を確認できます。閲覧、版の比較、目次の間を移動しても、再読み込みや戻る操作をしても選択した版が保持されます。",
+      "名称を DeltaRAG Studio に戻し、概要のプリズムアニメーションを更新しました。失敗したリクエストは再試行でき、読み取り専用の利用者にはインポートと最適化の操作が表示されません。",
     ],
   },
 };

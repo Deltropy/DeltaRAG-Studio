@@ -106,9 +106,9 @@ def _create_service_app(
             await svc.stop()
 
     app = FastAPI(
-        title="Delta Studio API",
+        title="DeltaRAG Studio API",
         version=__version__,
-        description="Delta Studio by Deltropy — LLM-Free Incremental Multimodal RAG Engine with Three-Partition Bi-Temporal Isolation",
+        description="DeltaRAG Studio by Deltropy — LLM-Free Incremental Multimodal RAG Engine with Three-Partition Bi-Temporal Isolation",
         lifespan=lifespan,
     )
     app.state.service = svc

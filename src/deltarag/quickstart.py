@@ -81,7 +81,7 @@ def serve_process(
             raise SystemExit(6)
         url = f"http://{cfg.server.host}:{cfg.server.port}"
         studio = resolve_studio_dist()
-        print(f"Delta Studio {url}")
+        print(f"DeltaRAG Studio {url}")
         if studio is None:
             print("Studio assets were not found. The API is available; build frontend/dist to serve the interface.")
         elif not no_browser:
@@ -106,7 +106,7 @@ def main() -> None:
         from deltarag.cli.main import main as cli_main
 
         raise SystemExit(cli_main(sys.argv[1:]))
-    sys.stderr.write("deltarag: starting local Delta Studio. `deltarag serve` is the same command.\n")
+    sys.stderr.write("deltarag: starting local DeltaRAG Studio. `deltarag serve` is the same command.\n")
     serve_process()
 
 

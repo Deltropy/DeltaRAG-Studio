@@ -121,7 +121,7 @@ def create_router(service: DeltaRAGService, access: RequestAccess) -> APIRouter:
         permission = "chat:use" if demo_chat else ("models:use" if kind == "defaults" else f"{kind}:use")
         tenant, user = await access.require_workspace_permission(request, workspace_id if kind == "defaults" else None, permission)
         if user.get("sso_workspace_id"):
-            raise HTTPException(status_code=403, detail="Personal settings require a Delta Studio account sign-in.")
+            raise HTTPException(status_code=403, detail="Personal settings require a DeltaRAG Studio account sign-in.")
         if write and user["role"] == "viewer" and not demo_chat:
             raise HTTPException(status_code=403, detail="Viewers have read-only settings access.")
         runtime = await load_effective_settings(service, tenant, user["user_id"])

@@ -8,7 +8,7 @@
   <a href="README.es.md">Español</a>
 </p>
 
-<h1 align="center">Delta Studio</h1>
+<h1 align="center">DeltaRAG Studio</h1>
 
 <p align="center">
   <strong><a href="https://deltropy.com">Deltropy</a> の変化し続ける文書のための「保守優先」ナレッジエンジン</strong>
@@ -47,11 +47,11 @@
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG カバー" width="680" />
 </p>
 
-## Delta Studio v0.3.9 の新機能
+## DeltaRAG Studio v0.3.10 の新機能
 
-- 新しい Markdown 文書に `department` などの属性を追加できます。編集、下書きの復元、版ごとの差分確認に対応しました。ほかの人が先に更新すると、古い版からの送信は HTTP 409 になります。
-- 複数の版や画像を含む文書を絞り込み、文書内を検索できます。最新と過去の時点のテキスト検索では属性の一致、リスト、日付範囲を指定できます。画像検索でも選択した文書を維持します。
-- 結果を固定し、次の検索で共通・追加・削除された項目を確認できます。変更した節の新旧の版を開くか、両方のリクエストと結果を JSON に出力できます。出力には文書の本文が含まれる場合があります。
+- ローカル BM25 では同点の場合、節のパスまたは本文に検索語がそのまま含まれる結果を優先します。大文字と小文字、記号を区別し、`AB-12` の検索では同点の `AB/12` より `AB-12` が先に表示されます。再索引は不要です。
+- 概要で直近 100 件の更新を絞り込み、過去の本文を確認できます。閲覧、版の比較、目次の間を移動しても、再読み込みや戻る操作をしても選択した版が保持されます。
+- 名称を DeltaRAG Studio に戻し、概要のプリズムアニメーションを更新しました。失敗したリクエストは再試行でき、読み取り専用の利用者にはインポートと最適化の操作が表示されません。
 
 ## Studio の画面
 
@@ -93,7 +93,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 統合\n+ 目次ツリー加点 + リランク"]
-  Fuse --> Studio["Delta Studio UI\nAI チャット · 検索検証 · 構造図 · Diff"]
+  Fuse --> Studio["DeltaRAG Studio UI\nAI チャット · 検索検証 · 構造図 · Diff"]
   Fuse --> MCP["MCP Server (10 ツール)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -129,7 +129,7 @@ SciFact の論文要旨 40 本をまとめた Markdown 文書を人工的に改�
 - **厳密インクリメンタル差分**：Stage-0 ページスキップ、BLAKE3 コンテンツハッシュ、画像知覚ハッシュおよびアンカー整合により未変更部分を 0 コストで再利用。
 - **3 パーティション二時間軸隔離**：`chunks_active`・`chunks_staged`・`chunks_history` を原子的に分離し、`latest`・`point_in_time`・`timeline_diff` 検索を提供。
 - **マルチモーダル＆マルチプロバイダー**：Alibaba Bailian (DashScope)、ローカル vLLM、OpenAI 互換 API に対応。複数チャットモデルの登録・切替と暗号化キー保存をサポート。
-- **Delta Studio UI**：AI チャット（ツール実行ログ・図表インライン表示・引用プレビュー）、Treemap / Sunburst 構造ビュー、バージョン推移タイムライン、検索チャネル寄与度可視化。
+- **DeltaRAG Studio UI**：AI チャット（ツール実行ログ・図表インライン表示・引用プレビュー）、Treemap / Sunburst 構造ビュー、バージョン推移タイムライン、検索チャネル寄与度可視化。
 - **マルチテナント RBAC とプロフィール管理**：ワークスペース別データ隔離、ワークスペース単位のロール上書き、ロール別設定画面制御、および `/settings/profile`（アバター・自己紹介・パスワード変更）。
 - **MCP 連携**：10 種の標準 MCP ツール（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`）を **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf**、**Codex CLI** へ簡単に接続可能。
 
@@ -144,7 +144,7 @@ pip install deltarag
 deltarag
 ```
 
-既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。同じ wheel は [v0.3.9 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.9) にも付いています。
+既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。同じ wheel は [v0.3.10 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10) にも付いています。
 
 ### コマンドライン
 

@@ -84,7 +84,7 @@ def browser_login(host: str) -> dict:
     if not _oauth_available(host):
         raise CliError(
             "invalid_argument",
-            "This server has no CLI login. Pass --api-key from Delta Studio, or set DELTARAG_API_KEY.",
+            "This server has no CLI login. Pass --api-key from DeltaRAG Studio, or set DELTARAG_API_KEY.",
         )
     verifier, challenge = pkce()
     state = secrets.token_urlsafe(24)
@@ -97,7 +97,7 @@ def browser_login(host: str) -> dict:
                 self.send_error(404)
                 return
             box.update(dict(parse_qsl(parsed.query)))
-            body = b"Delta Studio login finished. You can close this tab."
+            body = b"DeltaRAG Studio login finished. You can close this tab."
             self.send_response(200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))

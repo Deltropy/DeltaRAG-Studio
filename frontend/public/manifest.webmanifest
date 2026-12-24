@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Delta Studio",
-  "short_name": "Delta Studio",
-  "description": "Delta Studio by Deltropy — Incremental Multimodal RAG with Bi-Temporal Isolation, Merkle TOC & MCP",
+  "name": "DeltaRAG Studio",
+  "short_name": "DeltaRAG Studio",
+  "description": "DeltaRAG Studio by Deltropy — Incremental Multimodal RAG with Bi-Temporal Isolation, Merkle TOC & MCP",
   "start_url": "/overview",
   "scope": "/",
   "display": "standalone",

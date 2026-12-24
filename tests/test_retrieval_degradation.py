@@ -267,3 +267,32 @@ async def test_federated_search_aggregates_health(tmp_path) -> None:
         assert "hint" not in retrieval_health_payload(SearchHealth())
     finally:
         await svc.stop()
+
+
+@pytest.mark.asyncio
+async def test_literal_ties_survive_lexical_fallback_and_time_travel(tmp_path):
+    from datetime import UTC, datetime
+
+    svc = _make_service(tmp_path)
+    await svc.start()
+    try:
+        for i, code in enumerate(("AB/42", "AB-42")):
+            await svc.upsert_text(
+                collection_name="default", external_id=f"item{i}.md",
+                text_content=f"# Inventory\n\nModel {code}",
+            )
+        snapshot = datetime.now(UTC)
+        svc.retrieval.embedder = FailingEmbedder()
+        for mode in ("latest", "point_in_time"):
+            for code in ("AB-42", "AB/42"):
+                result = await svc.search(
+                    collection_name="default", query=code, top_k=2,
+                    temporal_mode=mode, at_time=snapshot if mode == "point_in_time" else None,
+                    fusion_mode="rrf", tree_boost_enabled=False,
+                )
+                assert result.channels.dense_text == 0
+                first, second = result.hits
+                assert first.bm25_score == second.bm25_score
+                assert code in first.chunk.text_content
+    finally:
+        await svc.stop()

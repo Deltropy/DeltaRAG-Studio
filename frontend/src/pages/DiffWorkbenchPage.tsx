@@ -1,3 +1,5 @@
+import { LoadFailure, VersionUnavailable } from "@/components/overview/LoadFailure";
+import { readVersion, versionPath } from "@/lib/versionNavigation";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -16,7 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import type { DiffAction, DiffEvent, Modality } from "@/api/types";
 import { AttributeDiff } from "@/components/diff/AttributeDiff";
@@ -46,10 +48,15 @@ export function DiffWorkbenchPage() {
   const { t } = useI18n();
   const { activeCollection, openUploadModal } = useWorkspaceStore();
   const canWrite = useAuthStore(
-    (s) => (s.currentUser?.effective_role ?? s.currentUser?.role) !== "viewer",
+    (s) => s.loaded && !s.demoMode && (!s.initialized || s.currentUser?.permissions.includes("docs:write")),
   );
 
-  const [selectedVer, setSelectedVer] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const setSelectedVer = (version: number) => {
+    const next = new URLSearchParams(params);
+    next.set("version", String(version));
+    setParams(next);
+  };
   const [viewMode, setViewMode] = useState<"river" | "list">("river");
   const [actionFilter, setActionFilter] = useState<DiffAction | "all">("all");
   const [modalityFilter, setModalityFilter] = useState<Modality | "all">("all");
@@ -61,7 +68,6 @@ export function DiffWorkbenchPage() {
 
   // Reset per-document selection when navigating between lineages or collections
   useEffect(() => {
-    setSelectedVer(null);
     setSelectedEvent(null);
     setActionFilter("all");
     setModalityFilter("all");
@@ -83,22 +89,14 @@ export function DiffWorkbenchPage() {
     );
   }, [docs, docSearch]);
 
-  const { data: versions = [], isLoading } = useQuery({
+  const { data: versions = [], isLoading, error, refetch } = useQuery({
     queryKey: ["versions", activeCollection, lineageId],
     queryFn: () => api.listVersions(activeCollection, lineageId!),
     enabled: Boolean(lineageId),
   });
 
-  useEffect(() => {
-    if (versions.length > 0 && selectedVer === null) {
-      setSelectedVer(versions[0].version);
-    }
-  }, [versions, selectedVer]);
-
-  const activeVersion = useMemo(
-    () => versions.find((v) => v.version === selectedVer) ?? versions[0] ?? null,
-    [versions, selectedVer],
-  );
+  const selectedVer = readVersion(params.get("version"), versions[0]?.version ?? 0);
+  const activeVersion = versions.find(v => v.version === selectedVer) ?? null;
 
   const filteredEvents = useMemo(() => {
     if (!activeVersion) return [];
@@ -125,6 +123,11 @@ export function DiffWorkbenchPage() {
     return (
       <div className="p-8 text-center text-xs text-fg-muted">{t("diff.selectPrompt")}</div>
     );
+  }
+
+  if (error) return <LoadFailure title={t("page.diff")} error={error} retry={() => refetch()} />;
+  if (!isLoading && params.has("version") && !activeVersion) {
+    return <VersionUnavailable reset={() => setParams({}, { replace: true })} />;
   }
 
   return (
@@ -160,9 +163,9 @@ export function DiffWorkbenchPage() {
                 <span className="truncate text-[12.5px] sm:text-[13px] font-semibold text-fg">
                   {lineage?.title ?? t("page.diff")}
                 </span>
-                {lineage && (
+                {lineage && activeVersion && (
                   <Badge className="shrink-0 font-mono text-[10px]">
-                    v{lineage.current_version}
+                    v{activeVersion.version}
                   </Badge>
                 )}
                 <ChevronDown className="h-3.5 w-3.5 shrink-0 text-fg-muted" />
@@ -286,10 +289,13 @@ export function DiffWorkbenchPage() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => navigate(`/tree/${lineageId}`)}
+            aria-label={activeVersion?.version === 1 ? t("page.tree") : t("diff.tocDiff")}
+            disabled={!activeVersion}
+            onClick={() => activeVersion && navigate(versionPath("tree", lineageId,
+              activeVersion.version, activeVersion.version > 1 ? activeVersion.version - 1 : undefined))}
           >
             <GitBranch className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{t("diff.tocDiff")}</span>
+            <span className="hidden sm:inline">{activeVersion?.version === 1 ? t("page.tree") : t("diff.tocDiff")}</span>
           </Button>
           {lineage && canWrite && (
             <Button

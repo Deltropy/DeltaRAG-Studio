@@ -764,11 +764,11 @@ def test_demo_visitor_can_save_a_personal_chat_model(tmp_path: Path) -> None:
         assert limited.status_code == 429
 
 
-def test_demo_compose_defaults_match_delta_studio_workspace_name(
+def test_demo_compose_defaults_match_deltarag_studio_workspace_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     expected = DemoConfig().workspace_name
-    assert expected == "Delta Studio Live Demo"
+    assert expected == "DeltaRAG Studio Live Demo"
     repo_root = Path(__file__).resolve().parents[1]
     pattern = re.compile(r"^\$\{DELTARAG_DEMO_WORKSPACE_NAME:-([^}]+)\}$")
     for filename in ("docker-compose.demo.yml", "docker-compose.demo-full.yml"):

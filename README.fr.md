@@ -1,4 +1,4 @@
-<h1 align="center">Delta Studio</h1>
+<h1 align="center">DeltaRAG Studio</h1>
 
 <p align="center">
   <strong>Un moteur de connaissance axé sur la maintenance par <a href="https://deltropy.com">Deltropy</a>, pour des documents qui ne cessent d'évoluer</strong>
@@ -44,11 +44,11 @@ L'ingestion ne requiert aucun modèle génératif. Le reranking en requête est 
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
 </p>
 
-## Nouveautés de Delta Studio v0.3.9
+## Nouveautés de DeltaRAG Studio v0.3.10
 
-- Ajoutez des attributs comme `department` à un nouveau document Markdown. Modifiez-les, restaurez un brouillon et comparez les versions. Un envoi depuis une version dépassée renvoie HTTP 409.
-- Filtrez les documents ayant plusieurs versions ou des images. La recherche textuelle actuelle et historique accepte des valeurs exactes, des listes et des plages de dates. La recherche par image conserve le document sélectionné.
-- Épinglez un résultat pour comparer les éléments communs, ajoutés et retirés. Consultez les deux versions des sections modifiées ou exportez les requêtes et résultats en JSON. Le fichier peut contenir du texte des documents.
+- À score égal, BM25 local privilégie la requête exacte dans le chemin de section ou le texte, en respectant la casse et la ponctuation. Pour `AB-12`, ce résultat précède `AB/12`. Aucune réindexation requise.
+- Filtrez les 100 dernières mises à jour et consultez les anciennes versions dans la vue d’ensemble. Le lecteur, le comparateur et le sommaire conservent la version après actualisation ou retour en arrière.
+- Le nom DeltaRAG Studio est rétabli. La vue d’ensemble propose une nouvelle animation du prisme et permet de réessayer après une erreur. Les actions d’importation et d’optimisation sont masquées en lecture seule.
 
 ## Aperçu de Studio
 
@@ -90,7 +90,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ TOC Tree Boost + Reranker"]
-  Fuse --> Studio["Delta Studio UI\nAI Chat · Playground · Treemap · Diff"]
+  Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
   Fuse --> MCP["MCP Server (10 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -126,7 +126,7 @@ Lors d'une révision simulée d'un document Markdown réunissant 40 résumés d�
 - **Diff incrémental exact** : saut rapide de pages PDF Stage-0 combiné au hachage exact BLAKE3, au hachage perceptuel visuel et à l'alignement d'ancres inter-versions (`reused`, `shifted`, `inserted`, `expired`).
 - **Isolation bi-temporelle à trois partitions** : séparation stricte entre `chunks_active` (actif), `chunks_staged` (dates d'effet futures programmées) et `chunks_history` (versions archivées), prenant en charge les modes `latest`, `point_in_time` et `timeline_diff`.
 - **Multimodal natif & multi-fournisseurs** : prise en charge native d'**Alibaba Cloud Bailian (DashScope)**, **Local vLLM** et des **API compatibles OpenAI** (avec sélection multi-modèles de chat et stockage chiffré des clés API).
-- **Atelier Delta Studio** :
+- **Atelier DeltaRAG Studio** :
   - **Chat IA** : conversation agentique en streaming avec traces d'appels d'outils, blocs de raisonnement repliables, sélecteur multi-modèles, rendu média Markdown en ligne et citations cliquables ouvrant le panneau latéral.
   - **Explorateur de structure interactif (`/tree`)** : vues **Treemap** proportionnelle imbriquée et **Sunburst** concentrique pour la composition des collections, la densité visuelle et les diffs à 4 états.
   - **Atelier Diff (`/diff/:lineageId`)** : chronologie interactive des fragments avec flux delta animés, curseur temporel et comparaison côte à côte des régions visuelles.
@@ -145,7 +145,7 @@ pip install deltarag
 deltarag
 ```
 
-Le service écoute sur `http://127.0.0.1:8000` et enregistre SQLite dans `~/.deltarag`. Un fichier `deltarag.yaml` dans le répertoire courant, ou une variable `DELTARAG_*` déjà définie, conserve son propre stockage et son port. Studio est servi lorsque le paquet contient l’interface construite, ou lorsque `frontend/dist` est présent. La même wheel est jointe à la [version GitHub v0.3.9](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.9).
+Le service écoute sur `http://127.0.0.1:8000` et enregistre SQLite dans `~/.deltarag`. Un fichier `deltarag.yaml` dans le répertoire courant, ou une variable `DELTARAG_*` déjà définie, conserve son propre stockage et son port. Studio est servi lorsque le paquet contient l’interface construite, ou lorsque `frontend/dist` est présent. La même wheel est jointe à la [version GitHub v0.3.10](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10).
 
 ### Ligne de commande
 

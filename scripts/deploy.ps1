@@ -283,7 +283,7 @@ if ($DisableAutoUpdate) {
 
 if ($AutoUpdate) {
   $argStr = Get-TickArgs
-  Write-Host "Delta Studio Auto-Update Setup (Windows Task Scheduler)"
+  Write-Host "DeltaRAG Studio Auto-Update Setup (Windows Task Scheduler)"
   Write-Host "  Mode:       $mode (data: $dataDirAbs)"
   Write-Host "  Task name:  $taskName"
   Write-Host "  Schedule:   at logon + every $IntervalMinutes minute(s)"
@@ -292,7 +292,7 @@ if ($AutoUpdate) {
   Write-Host ""
   Write-Host "This will register a persistent Windows Scheduled Task that pulls new GitHub Releases and restarts the container."
   if (-not $Yes) {
-    $ans = Read-Host "Allow Delta Studio to install this background auto-update task? [y/N]"
+    $ans = Read-Host "Allow DeltaRAG Studio to install this background auto-update task? [y/N]"
     if ($ans -notin @("y", "Y", "yes", "YES")) {
       Write-Host "Cancelled. No scheduled task was installed."
       exit 0
@@ -445,11 +445,11 @@ try {
 if ($Full -and $Components) { Set-Content -Encoding ascii -Path $componentState -Value $Components }
 
 if ($Proxy -eq "caddy") {
-  Write-Host "Delta Studio is ready. Open https://$env:DELTARAG_DOMAIN."
+  Write-Host "DeltaRAG Studio is ready. Open https://$env:DELTARAG_DOMAIN."
 } elseif ($Proxy -eq "nginx") {
-  Write-Host "Delta Studio is ready behind Nginx."
+  Write-Host "DeltaRAG Studio is ready behind Nginx."
 } else {
-  Write-Host "Delta Studio is ready on port $Port. Open http://localhost:$Port"
+  Write-Host "DeltaRAG Studio is ready on port $Port. Open http://localhost:$Port"
 }
 Write-Host "Mode: $mode | data: $dataDirAbs"
 if (-not $Demo -and (Test-Path $deployEnv)) {

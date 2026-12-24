@@ -426,7 +426,7 @@ class ServerConfig(BaseModel):
 class DemoConfig(BaseModel):
     enabled: bool = False
     sandbox_dir: str = ""
-    workspace_name: str = "Delta Studio Live Demo"
+    workspace_name: str = "DeltaRAG Studio Live Demo"
     viewer_email: str = "demo@deltarag.local"
     viewer_name: str = "Demo Visitor"
     reset_interval_hours: int = 6

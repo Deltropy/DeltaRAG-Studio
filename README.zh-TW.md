@@ -8,7 +8,7 @@
   <a href="README.es.md">Español</a>
 </p>
 
-<h1 align="center">Delta Studio</h1>
+<h1 align="center">DeltaRAG Studio</h1>
 
 <p align="center">
   <strong><a href="https://deltropy.com">Deltropy</a> 維護優先的知識引擎：為持續修訂的文件而設計</strong>
@@ -47,11 +47,11 @@
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面圖" width="680" />
 </p>
 
-## Delta Studio v0.3.9 更新
+## DeltaRAG Studio v0.3.10 更新
 
-- 新增 Markdown 文件時可填寫 `department` 等屬性。編輯器支援修改屬性、還原草稿，版本比較頁可檢視欄位變化。若他人已提交新版，舊版提交會回傳 HTTP 409。
-- 篩選多版本或含視覺內容的文件，直接搜尋單一文件。最新和歷史時間點的文字搜尋支援屬性等值、清單與日期範圍篩選。附圖搜尋也會保留所選文件範圍。
-- 固定一組結果，調整查詢後檢視共同、新增和移除的結果。可開啟變更章節的新舊內容，或將兩次請求和結果匯出為 JSON。匯出檔可能包含文件原文。
+- 本機 BM25 在同分時優先顯示章節路徑或內文含有完整查詢的片段，保留大小寫與標點。例如搜尋 `AB-12` 時，同分的 `AB/12` 會排在後面。無須重建索引。
+- 在概覽頁篩選最近 100 筆更新，直接預覽歷史內文。閱讀器、版本比較與目錄之間的連結會保留版本，重新整理或返回後仍能查看原本的修訂。
+- 恢復 DeltaRAG Studio 名稱，更新概覽頁稜鏡動畫。請求失敗時可重試，唯讀使用者不會看到匯入與最佳化操作。
 
 ## 介面展示
 
@@ -93,7 +93,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 融合\n+ 目錄樹加權 + 精排"]
-  Fuse --> Studio["Delta Studio 工作台\nAI 對話 · 檢索測試 · 結構檢視 · 變更台"]
+  Fuse --> Studio["DeltaRAG Studio 工作台\nAI 對話 · 檢索測試 · 結構檢視 · 變更台"]
   Fuse --> MCP["MCP Server (10 項工具)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -129,7 +129,7 @@ flowchart LR
 - **精確增量差分**：Stage-0 PDF 頁流預略過結合 BLAKE3 精確雜湊、感知圖像雜湊與跨版本錨點對齊（`reused` / `shifted` / `inserted` / `expired`）。
 - **三分區雙時態隔離**：`chunks_active`、`chunks_staged` 與 `chunks_history` 原子隔離，原生支援 `latest`、`point_in_time` 與 `timeline_diff` 檢索模式。
 - **原生多模態與多供應商**：支援**阿里百煉（DashScope）**、**本機 vLLM** 與 **OpenAI 相容介面**，可設定多組對話模型並加密儲存 API 金鑰。
-- **Delta Studio 工作台**：涵蓋 AI 對話（含工具軌跡、內嵌媒體與側欄文件引用預覽）、互動式目錄面積圖（Treemap）與環形圖（Sunburst）、跨版本演化軌跡與多通道召回歸因分析。
+- **DeltaRAG Studio 工作台**：涵蓋 AI 對話（含工具軌跡、內嵌媒體與側欄文件引用預覽）、互動式目錄面積圖（Treemap）與環形圖（Sunburst）、跨版本演化軌跡與多通道召回歸因分析。
 - **多租戶 RBAC 與個人資料**：工作區級資料隔離、分區角色覆寫（`admin` / `member` / `viewer` / `pending`）、依角色控管設定頁子路由以及 `/settings/profile` 頭像/簡介/密碼管理。
 - **MCP 生態整合**：內建 10 項 MCP 工具（`list_collections`、`list_files`、`search_latest`、`routed_search`、`time_travel_search`、`compare_versions`、`browse_doc_tree`、`upsert_document`、`delete_document`、`web_fetch`），一鍵串接 **Grok Build**、**Claude Desktop**、**Claude Code**、**VS Code**、**Windsurf** 與 **Codex CLI**，並支援聚合外部 MCP 服務與自訂 Skills。
 
@@ -144,7 +144,7 @@ pip install deltarag
 deltarag
 ```
 
-預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。同一個 wheel 也附在 [v0.3.9 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.9)。
+預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。同一個 wheel 也附在 [v0.3.10 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10)。
 
 ### 使用命令列
 

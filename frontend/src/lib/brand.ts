@@ -1,4 +1,4 @@
-export const PRODUCT_NAME = "Delta Studio";
+export const PRODUCT_NAME = "DeltaRAG Studio";
 export const ORGANIZATION_NAME = "Deltropy";
 export const ORGANIZATION_URL = "https://deltropy.com";
 export const PRODUCT_URL = "https://deltropy.com/product/deltarag";

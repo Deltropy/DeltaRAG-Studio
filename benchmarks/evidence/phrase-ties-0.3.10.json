@@ -1,0 +1,412 @@
+{
+  "pairs": [
+    {
+      "query": "权限管理",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 2
+    },
+    {
+      "query": "权限管理",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 1
+    },
+    {
+      "query": "上海银行",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 2
+    },
+    {
+      "query": "上海银行",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 1
+    },
+    {
+      "query": "数据安全",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 2
+    },
+    {
+      "query": "数据安全",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 1
+    },
+    {
+      "query": "合同期限",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 2
+    },
+    {
+      "query": "合同期限",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 1
+    },
+    {
+      "query": "版本历史",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 2
+    },
+    {
+      "query": "版本历史",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 1
+    },
+    {
+      "query": "模型部署",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 2
+    },
+    {
+      "query": "模型部署",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.729286,
+      "baseline_rank": 1
+    },
+    {
+      "query": "access control",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 2
+    },
+    {
+      "query": "access control",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 1
+    },
+    {
+      "query": "order status",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 2
+    },
+    {
+      "query": "order status",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 1
+    },
+    {
+      "query": "data model",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 2
+    },
+    {
+      "query": "data model",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 1
+    },
+    {
+      "query": "policy update",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 2
+    },
+    {
+      "query": "policy update",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 1
+    },
+    {
+      "query": "IR-2026-04",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.546965,
+      "baseline_rank": 2
+    },
+    {
+      "query": "IR-2026-04",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.546965,
+      "baseline_rank": 1
+    },
+    {
+      "query": "AB-12",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 2
+    },
+    {
+      "query": "AB-12",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 1
+    },
+    {
+      "query": "v1.20",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 2
+    },
+    {
+      "query": "v1.20",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.364643,
+      "baseline_rank": 1
+    },
+    {
+      "query": "ISO/IEC 27001",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.546965,
+      "baseline_rank": 2
+    },
+    {
+      "query": "ISO/IEC 27001",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.546965,
+      "baseline_rank": 1
+    },
+    {
+      "query": "A+B 42",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.546965,
+      "baseline_rank": 2
+    },
+    {
+      "query": "A+B 42",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.546965,
+      "baseline_rank": 1
+    },
+    {
+      "query": "RAG 检索",
+      "exact_first": false,
+      "rank": 1,
+      "score": 0.546965,
+      "baseline_rank": 2
+    },
+    {
+      "query": "RAG 检索",
+      "exact_first": true,
+      "rank": 1,
+      "score": 0.546965,
+      "baseline_rank": 1
+    }
+  ],
+  "control": [
+    {
+      "case": 0,
+      "rank": 6,
+      "baseline_rank": 6
+    },
+    {
+      "case": 1,
+      "rank": 4,
+      "baseline_rank": 4
+    },
+    {
+      "case": 2,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 3,
+      "rank": 6,
+      "baseline_rank": 6
+    },
+    {
+      "case": 4,
+      "rank": 2,
+      "baseline_rank": 2
+    },
+    {
+      "case": 5,
+      "rank": 10,
+      "baseline_rank": 10
+    },
+    {
+      "case": 6,
+      "rank": 7,
+      "baseline_rank": 7
+    },
+    {
+      "case": 7,
+      "rank": 3,
+      "baseline_rank": 3
+    },
+    {
+      "case": 8,
+      "rank": 4,
+      "baseline_rank": 4
+    },
+    {
+      "case": 9,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 10,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 11,
+      "rank": 3,
+      "baseline_rank": 3
+    },
+    {
+      "case": 12,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 13,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 14,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 15,
+      "rank": 1,
+      "baseline_rank": 1
+    },
+    {
+      "case": 16,
+      "rank": 3,
+      "baseline_rank": 3
+    },
+    {
+      "case": 17,
+      "rank": 1,
+      "baseline_rank": 1
+    },
+    {
+      "case": 18,
+      "rank": 1,
+      "baseline_rank": 1
+    },
+    {
+      "case": 19,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 20,
+      "rank": 1,
+      "baseline_rank": 1
+    },
+    {
+      "case": 21,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 22,
+      "rank": 9,
+      "baseline_rank": 9
+    },
+    {
+      "case": 23,
+      "rank": 16,
+      "baseline_rank": 16
+    },
+    {
+      "case": 24,
+      "rank": 2,
+      "baseline_rank": 2
+    },
+    {
+      "case": 25,
+      "rank": 3,
+      "baseline_rank": 3
+    },
+    {
+      "case": 26,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 27,
+      "rank": 9,
+      "baseline_rank": 9
+    },
+    {
+      "case": 28,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 29,
+      "rank": 25,
+      "baseline_rank": 25
+    },
+    {
+      "case": 30,
+      "rank": 15,
+      "baseline_rank": 15
+    },
+    {
+      "case": 31,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 32,
+      "rank": 1,
+      "baseline_rank": 1
+    },
+    {
+      "case": 33,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 34,
+      "rank": null,
+      "baseline_rank": null
+    },
+    {
+      "case": 35,
+      "rank": 4,
+      "baseline_rank": 4
+    }
+  ],
+  "baseline": "v0.3.9",
+  "candidate": "v0.3.10"
+}

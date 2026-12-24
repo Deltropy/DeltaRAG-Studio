@@ -8,7 +8,7 @@
   <a href="README.es.md">Español</a>
 </p>
 
-<h1 align="center">Delta Studio</h1>
+<h1 align="center">DeltaRAG Studio</h1>
 
 <p align="center">
   <strong><a href="https://deltropy.com">Deltropy</a> 维护优先的知识引擎：为持续修订的文档而设计</strong>
@@ -47,11 +47,11 @@
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG 封面图" width="680" />
 </p>
 
-## Delta Studio v0.3.9 更新
+## DeltaRAG Studio v0.3.10 更新
 
-- 新建 Markdown 文档时可填写 `department` 等属性。编辑器支持修改属性、恢复草稿，在版本对比页可以核对字段变化。若其他人已提交新版，旧版提交会返回 HTTP 409，方便先核对再修改。
-- 在文档列表筛选多版本或含视觉内容的文档，直接进入单篇检索。最新和历史时点的文本检索支持按属性等值、集合和日期范围筛选。附图检索也会保留所选文档范围。
-- 固定一组结果作为对照，调整查询后查看共同、新增和移除的命中。可打开变更章节的新旧正文，或将两次请求与结果导出为 JSON。导出文件可能包含文档原文。
+- 本地 BM25 对同分结果优先展示章节路径或正文中包含完整查询的片段，保留大小写和标点。例如，搜索 `AB-12` 时，同分的 `AB/12` 会排在后面。无需重建索引。
+- 在概览页筛选最近 100 条更新，直接预览历史正文。阅读器、版本对比和目录之间的链接会保留版本，刷新或后退后仍能查看原来的修订。
+- 恢复 DeltaRAG Studio 名称，更新概览页棱镜动画。请求失败时可重试，只读用户不会看到导入和优化操作。
 
 ## 界面展示
 
@@ -93,7 +93,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF 融合\n+ Merkle 目录与路由检索 + 精排"]
-  Fuse --> Studio["Delta Studio 工作台\nAI 对话 · 检索测试 · 结构视图 · 变更台"]
+  Fuse --> Studio["DeltaRAG Studio 工作台\nAI 对话 · 检索测试 · 结构视图 · 变更台"]
   Fuse --> MCP["MCP Server (10 个工具)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -147,7 +147,7 @@ flowchart LR
 - **模型池与按库绑定**：模型服务支持来自不同供应商的多个嵌入、重排与对话模型，可按知识库绑定独立模型与向量维度（PostgreSQL `pgvector` 当前上限为 `1024` 维）；已有向量的知识库会锁定嵌入模型，多模态知识库强制使用多模态模型。
 - **模型大全**：内置精选模型库（含向量维度与多模态能力），并实时拉取 models.dev 与 OpenRouter 的上下文长度、模态与思考能力，一键加入模型池。
 - **原生多模态与多模型商**：开箱支持**阿里百炼（DashScope）**、**Jina AI**（`jina-embeddings-v4` / `v3`、`jina-reranker-m0` / `v3.5` / `v3`）、**本地 vLLM**、**Ollama** 与 **OpenAI 兼容接口**，支持配置多个对话模型并加密存储 API 密钥。
-- **Delta Studio 工作台**：
+- **DeltaRAG Studio 工作台**：
   - **AI 对话**：支持 MCP 工具调用轨迹、可折叠深度思考、多对话模型切换、回答内联渲染知识库图表与侧栏点击预览引用文档。
   - **交互式目录结构视图（`/tree`）**：支持嵌套比例**面积图（Treemap）**与双层**环形图（Sunburst）**，一眼看清文档体量、视觉块密度与四色版本变更面。
   - **版本变更工作台（`/diff/:lineageId`）**：跨版本分块演化轨迹、版本时间轴滑块与视觉图表双栏对比。
@@ -170,7 +170,7 @@ pip install deltarag
 deltarag
 ```
 
-默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.9 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.9)。
+默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.10 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10)。
 
 ### 使用命令行
 

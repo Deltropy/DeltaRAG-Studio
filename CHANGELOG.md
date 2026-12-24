@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-24
+
+### Retrieval
+
+- The shared in-memory BM25 scorer computes IDF once per matched term. Within equal six-decimal scores it favors a case-sensitive literal match in the section path or body for queries of up to 128 characters with at least two distinct lexical tokens. Other ties keep input order.
+- Applies to SQLite, scoped fallback scans and PostgreSQL paths that use the shared scorer. Native ParadeDB scoring, dense recall, fusion weights and reranking are unchanged. No migration or reindexing is required.
+- In 16 constructed collisions replayed in both input orders, literal top-1 rose from 16/32 to 32/32. All candidate scores and rankings matched v0.3.9 on 36 QASPER excerpt queries (14/36 target excerpts in the top five). This checks lexical ranking only. See [per-query results](https://github.com/Deltropy/DeltaRAG-Studio/blob/v0.3.10/benchmarks/evidence/phrase-ties-0.3.10.json).
+
+### Added
+
+- Search the latest 100 updates by document title, identifier, format or exact revision, filter out initial imports and preview historical text directly from Overview.
+- Version links preserve the selected revision across the reader, version diff and outline comparison, including refresh and browser history.
+
+### Fixed
+
+- Overview offers retries for failed requests, respects read-only access and keeps its update list separate from the search playground cache. Unavailable revisions now show a warning.
+- Restore the DeltaRAG Studio name across the interface, installable app, email, API, CLI and documentation.
+- The Overview banner now uses the interactive ASCII prism from the DeltaPrism console, including light, dark and reduced-motion rendering.
+
 ## [0.3.9] - 2026-12-24
 
 ### Added
@@ -19,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Delta Studio now uses Deltropy branding across the app, demo deployment, docs and CLI sign-in. The default cloud endpoint is `https://studio.deltropy.com`. The Python package and CLI remain `deltarag`.
+- DeltaRAG Studio now uses Deltropy branding across the app, demo deployment, docs and CLI sign-in. The default cloud endpoint is `https://studio.deltropy.com`. The Python package and CLI remain `deltarag`.
 - The search playground offers up to 30 hits and blocks unsupported metadata combinations. JSON exports can contain document text and should be handled like the source documents.
 
 ### Fixed
@@ -637,7 +656,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - FastAPI REST/SSE backend (`deltarag-api`), 6-tool FastMCP server (`deltarag-mcp`), and React + Vite Studio workbench.
   - Official benchmark evaluation suite covering BEIR SciFact, BEIR NFCorpus, ViDoRe TAT-DQA, and Stage-0 regression checks.
 
-[Unreleased]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.8...HEAD
+[Unreleased]: https://github.com/Deltropy/DeltaRAG-Studio/compare/v0.3.10...HEAD
+[0.3.10]: https://github.com/Deltropy/DeltaRAG-Studio/compare/v0.3.9...v0.3.10
+[0.3.9]: https://github.com/Deltropy/DeltaRAG-Studio/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/DeltaRAG-Studio/DeltaRAG/compare/v0.3.5...v0.3.6

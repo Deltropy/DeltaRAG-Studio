@@ -1,3 +1,4 @@
+import { versionPath } from "@/lib/versionNavigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, FileDiff, GitBranch, Loader2, X } from "lucide-react";
@@ -120,7 +121,7 @@ export function DocumentReaderBody({ target, onClose, className }: DocumentReade
               size="sm"
               ariaLabel="Document version"
               value={String(displayVersion ?? versions[0].version)}
-              onValueChange={(next) => setSelectedVersion(Number(next))}
+              onValueChange={(next) => { setSelectedSection(""); setSelectedVersion(Number(next)); }}
               options={versions.map((v) => ({
                 value: String(v.version),
                 label: `v${v.version}`,
@@ -155,7 +156,7 @@ export function DocumentReaderBody({ target, onClose, className }: DocumentReade
             className="h-7 px-2 text-[11px]"
             onClick={() => {
               onClose();
-              navigate(`/diff/${target.lineageId}`);
+              navigate(versionPath("diff", target.lineageId, displayVersion));
             }}
           >
             <FileDiff className="h-3 w-3" />
@@ -168,7 +169,7 @@ export function DocumentReaderBody({ target, onClose, className }: DocumentReade
             className="h-7 px-2 text-[11px]"
             onClick={() => {
               onClose();
-              navigate(`/tree/${target.lineageId}`);
+              navigate(versionPath("tree", target.lineageId, displayVersion));
             }}
           >
             <GitBranch className="h-3 w-3" />

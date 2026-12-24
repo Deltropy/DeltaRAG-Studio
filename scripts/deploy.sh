@@ -57,9 +57,9 @@ USE_DOCLING=0
 
 usage() {
   cat <<'EOF'
-Delta Studio launcher (works across Lite, Demo, Full, and Lite-to-Full deployments)
+DeltaRAG Studio launcher (works across Lite, Demo, Full, and Lite-to-Full deployments)
 
-  --lite                 only Delta Studio itself: API + Studio, SQLite, local blobs (default)
+  --lite                 only DeltaRAG Studio itself: API + Studio, SQLite, local blobs (default)
   --demo                 online demo sandbox: Lite + Mock models, preloaded KBs, zero API cost
   --demo-full            online demo entry on the Full stack: production on PostgreSQL/Qdrant/RustFS/Redis, sandbox on SQLite + Mock
   --proxy <name>         start a reverse proxy in Lite, Full or Demo: caddy | nginx
@@ -587,17 +587,17 @@ confirm_background_install() {
   target=$(scheduler_target_path "$chosen")
   tick_cmd=$(build_tick_command)
   if [ "$ACTION" = auto-sync-enable ]; then
-    setup_title="Delta Studio Repository Sync Setup"
+    setup_title="DeltaRAG Studio Repository Sync Setup"
     setup_source="origin/main in $SYNC_ROOT"
     setup_body="This will register a recurring background task that fetches origin/main and merges it into the local checkout. A dirty tree or a merge conflict is left unchanged."
   elif [ "$AUTO_SYNC" -eq 1 ]; then
-    setup_title="Delta Studio Auto-Update Setup"
+    setup_title="DeltaRAG Studio Auto-Update Setup"
     setup_source="${RELEASE_API_URL:-https://github.com/$RELEASE_REPO/releases/latest} and origin/main"
-    setup_body="This will register a recurring background task that merges origin/main into the local checkout, then pulls new Delta Studio GitHub Releases and restarts the app container."
+    setup_body="This will register a recurring background task that merges origin/main into the local checkout, then pulls new DeltaRAG Studio GitHub Releases and restarts the app container."
   else
-    setup_title="Delta Studio Auto-Update Setup"
+    setup_title="DeltaRAG Studio Auto-Update Setup"
     setup_source="${RELEASE_API_URL:-https://github.com/$RELEASE_REPO/releases/latest}"
-    setup_body="This will register a recurring background task on your host that automatically pulls new Delta Studio GitHub Releases and restarts the app container when updates appear."
+    setup_body="This will register a recurring background task on your host that automatically pulls new DeltaRAG Studio GitHub Releases and restarts the app container when updates appear."
   fi
   cat <<EOF
 $setup_title
@@ -618,9 +618,9 @@ EOF
     exit 2
   fi
   if [ "$ACTION" = auto-sync-enable ]; then
-    printf 'Allow Delta Studio to install this background repository sync task? [y/N]: '
+    printf 'Allow DeltaRAG Studio to install this background repository sync task? [y/N]: '
   else
-    printf 'Allow Delta Studio to install this background auto-update task? [y/N]: '
+    printf 'Allow DeltaRAG Studio to install this background auto-update task? [y/N]: '
   fi
   read -r answer || answer=""
   case "$answer" in
@@ -1198,11 +1198,11 @@ case "$ACTION" in
       printf '%s\n' "$COMPONENTS" > "$STATE"
     fi
     if [ "$PROXY" = caddy ]; then
-      echo "Delta Studio is ready. Open https://${DOMAIN:-localhost}."
+      echo "DeltaRAG Studio is ready. Open https://${DOMAIN:-localhost}."
     elif [ "$PROXY" = nginx ]; then
-      echo "Delta Studio is ready behind Nginx on port ${DELTARAG_HTTP_PORT:-80}."
+      echo "DeltaRAG Studio is ready behind Nginx on port ${DELTARAG_HTTP_PORT:-80}."
     else
-      echo "Delta Studio is ready on port $PORT. Open http://localhost:$PORT"
+      echo "DeltaRAG Studio is ready on port $PORT. Open http://localhost:$PORT"
     fi
     echo "Mode: $MODE · data: $DATA_DIR"
     if [ "$MODE" = demo ]; then

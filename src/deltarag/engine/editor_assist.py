@@ -26,7 +26,7 @@ _ACTIONS: dict[str, str] = {
 }
 
 _SYSTEM = (
-    "You are the in-app writing assistant of Delta Studio, a precision Markdown documentation editor.\n"
+    "You are the in-app writing assistant of DeltaRAG Studio, a precision Markdown documentation editor.\n"
     "Mandatory output contract:\n"
     "- Output ONLY the final Markdown text ready to be inserted directly into the document.\n"
     "- Do NOT include any preamble, greeting, explanation, commentary, <think> tags, or outer ```markdown code fences.\n"

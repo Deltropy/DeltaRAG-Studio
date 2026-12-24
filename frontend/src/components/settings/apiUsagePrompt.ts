@@ -9,7 +9,7 @@ interface ApiPromptExample {
 
 const callRules = {
   zh: [
-    "你正在为用户调用 Delta Studio HTTP API。使用下列真实路径、请求体和作用域，按用户的目标选择所需的最少权限。",
+    "你正在为用户调用 DeltaRAG Studio HTTP API。使用下列真实路径、请求体和作用域，按用户的目标选择所需的最少权限。",
     "把工作区 API Key 放在运行环境的 DELTARAG_API_KEY 中，用 Authorization: Bearer 发送。示例只含环境变量占位符。不要把密钥写入聊天回复、代码或日志，也不要把它发给其他服务。",
     "HTTP MCP 使用同一个工作区 Key，以 Authorization: Bearer 连接 MCP 服务。stdio 通过 DELTARAG_API_KEY 环境变量传递。使用真实知识库名称，密钥的工作区和工具权限同时生效。",
     "先调用 GET /api/v1/tools 检查工具及 allowed 字段。参数与响应契约以实例的 OpenAPI 为准。JSON 用 application/json，文件上传用 multipart/form-data，由客户端生成 boundary。查询字符串参数应 URL 编码。",
@@ -19,7 +19,7 @@ const callRules = {
     "如果使用者在另一台机器上，请先确认下面的实例地址可从其运行环境访问，再发起调用。",
   ],
   en: [
-    "You are calling the Delta Studio HTTP API for the user. Use the actual routes, bodies, and scopes below and choose the least privilege needed for the task.",
+    "You are calling the DeltaRAG Studio HTTP API for the user. Use the actual routes, bodies, and scopes below and choose the least privilege needed for the task.",
     "Store the workspace key in the DELTARAG_API_KEY environment variable and send it as Authorization: Bearer. The examples use a placeholder. Keep the key out of replies, source code, logs, and requests to other services.",
     "For HTTP MCP, send the same workspace key as Authorization: Bearer to the MCP server. For stdio, set DELTARAG_API_KEY in the server environment. Use explicit knowledge base names within the key’s workspace and tool scopes.",
     "Start with GET /api/v1/tools and check each tool's allowed flag. Use the instance's OpenAPI schema for parameter and response contracts. Use application/json for JSON and multipart/form-data with a client-generated boundary for files. URL-encode query parameters.",
@@ -33,8 +33,8 @@ const callRules = {
 export function buildApiUsagePrompt(locale: Locale, origin: string, examples: ApiPromptExample[]) {
   const bucket = isZhLocale(locale) ? "zh" : "en";
   const intro = bucket === "zh"
-    ? ["# Delta Studio API 调用说明", "实例地址", "接口规范", "调用示例（请按任务替换示例参数）"]
-    : ["# Delta Studio API calling guide", "Base URL", "OpenAPI schema", "Examples (substitute task-specific values)"];
+    ? ["# DeltaRAG Studio API 调用说明", "实例地址", "接口规范", "调用示例（请按任务替换示例参数）"]
+    : ["# DeltaRAG Studio API calling guide", "Base URL", "OpenAPI schema", "Examples (substitute task-specific values)"];
   const [heading, baseLabel, schemaLabel, examplesLabel] = intro;
   return [
     heading,

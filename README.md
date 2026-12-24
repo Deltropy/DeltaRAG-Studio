@@ -1,4 +1,4 @@
-<h1 align="center">Delta Studio</h1>
+<h1 align="center">DeltaRAG Studio</h1>
 
 <p align="center">
   <strong>A maintenance-first knowledge engine by <a href="https://deltropy.com">Deltropy</a> for documents that keep changing</strong>
@@ -44,11 +44,11 @@ Ingestion needs no generative model. Query-time reranking is optional, and an ex
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
 </p>
 
-## What’s new in Delta Studio v0.3.9
+## What’s new in DeltaRAG Studio v0.3.10
 
-- Add attributes such as `department` to a new Markdown document. Edit them in Studio, restore them from a draft, and inspect what changed between versions. A stale submission returns HTTP 409 so you can review the latest version.
-- Filter documents by revision count or visual content, then search within a document. Latest and point-in-time text searches accept metadata filters for equality, lists and date ranges. Image searches retain the selected document.
-- Pin a result, change the query and compare shared, added and removed hits. Open both versions of a changed section or export the requests and results as JSON. Exports may contain document text.
+- Local BM25 breaks score ties in favor of a literal query in the section path or body, preserving case and punctuation. For example, `AB-12` ranks ahead of an equally scored `AB/12` when you search for `AB-12`. No reindexing is required.
+- Filter the latest 100 updates and preview older text from Overview. Links between the reader, version diff and outline keep your revision across refresh and back navigation.
+- The DeltaRAG Studio name is restored. Overview has a new prism animation, retries for failed requests and read-only views that hide import and optimization actions.
 
 ## Studio showcase
 
@@ -90,7 +90,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ Merkle TOC & Routed Search + Reranker"]
-  Fuse --> Studio["Delta Studio UI\nAI Chat · Playground · Treemap · Diff"]
+  Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
   Fuse --> MCP["MCP Server (10 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -144,7 +144,7 @@ See the dynamic benchmark specification in [LivingDocBench Spec](docs/LIVINGDOCB
 - **Model pool and per-KB bindings**: configure several embedding, rerank, and chat models from different vendors, then bind each knowledge base to its own models and vector width (PostgreSQL `pgvector` schema currently caps stored vector width at `1024` dimensions). Bases that already hold vectors lock their embedding model, and multimodal bases require vision-capable models.
 - **Model catalogue**: a curated baseline with embedding widths and vision support, enriched live from models.dev and OpenRouter (context, modalities, reasoning), importable into the pool in one click.
 - **Native Multimodal & Multi-Provider**: First-class support for **Alibaba Cloud Bailian (DashScope)**, **Jina AI** (`jina-embeddings-v4`, `jina-embeddings-v3`, `jina-reranker-m0`, `jina-reranker-v3.5/v3`), **Local vLLM**, **Ollama**, and **OpenAI-compatible APIs** (with multi-chat-model selection and encrypted API key storage).
-- **Delta Studio Workbench**:
+- **DeltaRAG Studio Workbench**:
   - **AI Chat**: Agentic streaming chat with tool-calling traces, collapsible reasoning blocks, multi-model switcher, inline Markdown media rendering, and clickable side-panel document citations.
   - **Interactive Structure Explorer (`/tree`)**: Nested proportional **Treemap** and concentric **Sunburst** views for collection composition, visual-region density, and 4-state version diffs.
   - **Diff Workbench (`/diff/:lineageId`)**: Interactive version chunk timeline with animated delta flows, scrubber, and visual region side-by-side comparison.
@@ -170,7 +170,7 @@ pip install deltarag
 deltarag
 ```
 
-This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists. The same wheel is also attached to the [v0.3.9 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.9).
+This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists. The same wheel is also attached to the [v0.3.10 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10).
 
 ### Use the command line
 

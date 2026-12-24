@@ -1,7 +1,7 @@
 [project]
 name = "deltarag"
-version = "0.3.9"
-description = "Delta Studio by Deltropy — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
+version = "0.3.10"
+description = "DeltaRAG Studio by Deltropy — LLM-Free Incremental Multimodal RAG Engine with Bi-Temporal Version Isolation & TOC Tree Navigation"
 readme = "README.md"
 requires-python = ">=3.11.5,<3.14"
 license = { text = "Apache-2.0" }

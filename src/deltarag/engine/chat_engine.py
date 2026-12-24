@@ -1010,7 +1010,7 @@ async def stream_chat_turn(
     if scoped_lids:
         scope_desc += f" (strictly scoped to {len(scoped_lids)} selected file(s))"
     system_prompt = (
-        f"You are Delta Studio AI Assistant connected to knowledge base {scope_desc}.\n"
+        f"You are DeltaRAG Studio AI Assistant connected to knowledge base {scope_desc}.\n"
         "Respond in the same language as the user. Use clean Markdown, GFM tables, syntax-highlighted "
         "code blocks, LaTeX math ($...$ / $$...$$), and fenced mermaid diagrams whenever helpful.\n"
         "Treat retrieved scores as ranking signals only. If the passages fail to directly support "

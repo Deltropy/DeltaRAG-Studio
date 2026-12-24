@@ -1,4 +1,4 @@
-<h1 align="center">Delta Studio</h1>
+<h1 align="center">DeltaRAG Studio</h1>
 
 <p align="center">
   <strong>Un motor de conocimiento con el mantenimiento como prioridad por <a href="https://deltropy.com">Deltropy</a>, para documentos que no dejan de cambiar</strong>
@@ -44,11 +44,11 @@ La ingesta no necesita un modelo generativo. El reordenamiento en consulta es op
   <img src="frontend/public/deltarag-cover.png" alt="DeltaRAG Cover" width="680" />
 </p>
 
-## Novedades de Delta Studio v0.3.9
+## Novedades de DeltaRAG Studio v0.3.10
 
-- Añade atributos como `department` a un documento Markdown nuevo. Puedes editarlos, recuperar borradores y comparar versiones. Si alguien ya publicó otra versión, el envío devuelve HTTP 409.
-- Filtra documentos con varias versiones o imágenes. La búsqueda de texto actual e histórica admite coincidencias exactas, listas e intervalos de fechas. La búsqueda por imagen conserva el documento seleccionado.
-- Fija un resultado para comparar coincidencias comunes, nuevas y eliminadas. Abre ambas versiones de una sección modificada o exporta las consultas y los resultados en JSON. El archivo puede contener texto de los documentos.
+- En caso de empate, BM25 local prioriza la consulta literal en la ruta de la sección o el texto. Respeta mayúsculas y signos. Al buscar `AB-12`, aparece antes que `AB/12`. No hace falta reindexar.
+- Filtra las últimas 100 actualizaciones y consulta versiones anteriores en la vista general. El lector, la comparación y el índice conservan la versión al recargar o volver atrás.
+- Se recupera el nombre DeltaRAG Studio. La vista general estrena una animación de prisma y permite reintentar solicitudes fallidas. El modo de solo lectura oculta la importación y la optimización.
 
 ## Vistas de Studio
 
@@ -90,7 +90,7 @@ flowchart LR
   Hot --> Recall
   Cold --> Recall
   Recall --> Fuse["PoTAS / RRF Fusion\n+ TOC Tree Boost + Reranker"]
-  Fuse --> Studio["Delta Studio UI\nAI Chat · Playground · Treemap · Diff"]
+  Fuse --> Studio["DeltaRAG Studio UI\nAI Chat · Playground · Treemap · Diff"]
   Fuse --> MCP["MCP Server (10 Tools)\nGrok Build · Claude · Windsurf · VS Code"]
 ```
 
@@ -126,7 +126,7 @@ En una revisión simulada de un documento Markdown que reúne 40 resúmenes de a
 - **Diff incremental exacto**: salto rápido de páginas PDF Stage-0 combinado con hash exacto BLAKE3, hash perceptual visual y alineación de anclas entre versiones (`reused`, `shifted`, `inserted`, `expired`).
 - **Aislamiento bitemporal en tres particiones**: separación estricta entre `chunks_active` (activo), `chunks_staged` (fechas de vigencia futuras programadas) y `chunks_history` (versiones archivadas), soportando los modos `latest`, `point_in_time` y `timeline_diff`.
 - **Multimodal nativo y multiproveedor**: soporte de primera clase para **Alibaba Cloud Bailian (DashScope)**, **Local vLLM** y **APIs compatibles con OpenAI** (con selector multimodelo de chat y almacenamiento cifrado de claves API).
-- **Banco de trabajo Delta Studio**:
+- **Banco de trabajo DeltaRAG Studio**:
   - **Chat IA**: chat agéntico en streaming con trazas de herramientas, bloques de razonamiento plegables, selector multimodelo, renderizado de medios Markdown en línea y citas clicables en el panel lateral.
   - **Explorador de estructura interactivo (`/tree`)**: vistas **Treemap** proporcional anidada y **Sunburst** concéntrica para analizar la composición de colecciones, densidad visual y diffs de 4 estados.
   - **Banco Diff (`/diff/:lineageId`)**: línea temporal interactiva de fragmentos con flujos delta animados, control deslizante y comparación visual lado a lado.
@@ -145,7 +145,7 @@ pip install deltarag
 deltarag
 ```
 
-Escucha en `http://127.0.0.1:8000` y guarda SQLite en `~/.deltarag`. Si el directorio de trabajo ya tiene `deltarag.yaml`, o si ya definiste variables `DELTARAG_*`, se conservan ese almacenamiento y ese puerto. Studio se sirve cuando el paquete incluye la interfaz construida, o cuando existe `frontend/dist`. La misma wheel está en la [versión de GitHub v0.3.9](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.9).
+Escucha en `http://127.0.0.1:8000` y guarda SQLite en `~/.deltarag`. Si el directorio de trabajo ya tiene `deltarag.yaml`, o si ya definiste variables `DELTARAG_*`, se conservan ese almacenamiento y ese puerto. Studio se sirve cuando el paquete incluye la interfaz construida, o cuando existe `frontend/dist`. La misma wheel está en la [versión de GitHub v0.3.10](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10).
 
 ### Línea de comandos
 

@@ -7,7 +7,7 @@ interface BrandLogoProps {
 }
 
 /**
- * Official Delta Studio product emblem (`/deltarag-logo.svg`).
+ * Official DeltaRAG Studio product emblem (`/deltarag-logo.svg`).
  * Automatically inverts ink color (`#000` -> `#fff`) when dark theme is active.
  */
 export function BrandLogo({ className, alt = PRODUCT_NAME }: BrandLogoProps) {

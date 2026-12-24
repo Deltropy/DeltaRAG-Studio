@@ -1,7 +1,9 @@
+import { LoadFailure, VersionUnavailable } from "@/components/overview/LoadFailure";
+import { treeRange } from "@/lib/versionNavigation";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, FileText, GitCompare, Image as ImageIcon, LayoutGrid } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import type { TocDiffNode, TocNode } from "@/api/types";
 import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
@@ -130,13 +132,19 @@ export function TreeExplorerPage() {
   const { t } = useI18n();
   const { activeCollection } = useWorkspaceStore();
 
-  const [mode, setMode] = useState<"atlas" | "diff" | "browse">("atlas");
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view");
+  const mode = view === "atlas" || view === "browse" || view === "diff" ? view
+    : params.has("from") ? "diff" : params.has("version") ? "browse" : "atlas";
+  const setMode = (view: string) => {
+    const next = new URLSearchParams(params);
+    next.set("view", view);
+    setParams(next);
+  };
   const [atlasScope, setAtlasScope] = useState<"collection" | "doc_diff">("collection");
   const [selectedSection, setSelectedSection] = useState("");
-  const [verA, setVerA] = useState<number>(1);
-  const [verB, setVerB] = useState<number>(1);
 
-  const { data: docs = [] } = useQuery({
+  const { data: docs = [], error, refetch, isLoading } = useQuery({
     queryKey: ["documents", activeCollection],
     queryFn: () => api.listDocuments(activeCollection, true),
   });
@@ -144,27 +152,23 @@ export function TreeExplorerPage() {
   const activeLineageId = paramLineageId || docs[0]?.lineage_id || "";
   const activeDoc = docs.find((d) => d.lineage_id === activeLineageId);
 
-  useEffect(() => {
-    if (activeDoc) {
-      setVerB(activeDoc.current_version);
-      setVerA(Math.max(1, activeDoc.current_version - 1));
-      setSelectedSection("");
-    }
-  }, [activeDoc?.lineage_id, activeDoc?.current_version]);
-
-  const effectiveVerB = activeDoc ? Math.min(verB, activeDoc.current_version) : 1;
-  const effectiveVerA = activeDoc ? Math.min(verA, activeDoc.current_version) : 1;
+  const range = treeRange(params, activeDoc?.current_version ?? 0);
+  const verA = range?.from ?? 1;
+  const verB = range?.version ?? 1;
+  const setVerA = (from: number) => setParams({ view: mode, version: String(verB), from: String(from) });
+  const setVerB = (version: number) => setParams({ view: mode, version: String(version), from: String(verA) });
+  useEffect(() => setSelectedSection(""), [activeLineageId, verB]);
 
   const {
     data: treeData,
     isLoading: treeLoading,
     error: treeError,
   } = useQuery({
-    queryKey: ["browse-tree", activeCollection, activeLineageId, effectiveVerB, selectedSection],
+    queryKey: ["browse-tree", activeCollection, activeLineageId, verB, selectedSection],
     queryFn: () =>
-      api.browseTree(activeCollection, activeLineageId, effectiveVerB, selectedSection),
+      api.browseTree(activeCollection, activeLineageId, verB, selectedSection),
     enabled:
-      Boolean(activeDoc && activeLineageId) &&
+      Boolean(range && activeDoc && activeLineageId) &&
       (mode === "browse" || (mode === "atlas" && atlasScope === "collection")),
   });
 
@@ -173,14 +177,19 @@ export function TreeExplorerPage() {
     isLoading: diffLoading,
     error: diffError,
   } = useQuery({
-    queryKey: ["tree-diff", activeCollection, activeLineageId, effectiveVerA, effectiveVerB],
+    queryKey: ["tree-diff", activeCollection, activeLineageId, verA, verB],
     queryFn: () =>
-      api.compareVersions(activeCollection, activeLineageId, effectiveVerA, effectiveVerB),
+      api.compareVersions(activeCollection, activeLineageId, verA, verB),
     enabled:
-      Boolean(activeDoc && activeLineageId) &&
+      Boolean(range && activeDoc && activeLineageId) &&
       (mode === "diff" || (mode === "atlas" && atlasScope === "doc_diff")) &&
-      effectiveVerB >= 1,
+      verB >= 1,
   });
+
+  if (error) return <LoadFailure title={t("tree.title")} error={error} retry={() => refetch()} />;
+  if (!isLoading && !range && (paramLineageId || params.has("version") || params.has("from"))) {
+    return <VersionUnavailable reset={() => navigate(activeDoc ? `/tree/${activeLineageId}?view=browse` : "/tree", { replace: true })} />;
+  }
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-5 px-3.5 py-4 sm:px-6 sm:py-5">
@@ -196,7 +205,7 @@ export function TreeExplorerPage() {
             className="w-full sm:w-[340px]"
             ariaLabel={t("page.tree")}
             value={activeLineageId}
-            onValueChange={(next) => navigate(`/tree/${next}`)}
+            onValueChange={(next) => navigate(`/tree/${next}?view=${mode}`)}
             options={docs.map((d) => ({
               value: d.lineage_id,
               label: d.title,
@@ -304,8 +313,8 @@ export function TreeExplorerPage() {
             docs={docs}
             activeDoc={activeDoc}
             tocDiff={diffData?.toc_diff}
-            verA={effectiveVerA}
-            verB={effectiveVerB}
+            verA={verA}
+            verB={verB}
             selectedLineageId={activeLineageId}
             selectedSectionPath={selectedSection}
             onSelectNode={({ lineageId, sectionPath }) => {

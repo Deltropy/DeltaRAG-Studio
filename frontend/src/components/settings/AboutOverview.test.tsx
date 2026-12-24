@@ -9,7 +9,7 @@ it("links to Deltropy, product page, and bound GitHub repo while showing the pac
   const html = renderToStaticMarkup(
     <QueryClientProvider client={client}><AboutOverview /></QueryClientProvider>,
   );
-  expect(html).toContain(">Delta Studio</h2>");
+  expect(html).toContain(">DeltaRAG Studio</h2>");
   expect(html).toContain(">Deltropy</span>");
   expect(html).toContain('src="/deltropy-logo.svg"');
   expect(html).toContain('src="/deltropy-logo-dark.svg"');
@@ -19,7 +19,7 @@ it("links to Deltropy, product page, and bound GitHub repo while showing the pac
   expect(html).toContain(">deltropy.com/product/deltarag<");
   expect(html).toContain('href="https://github.com/Deltropy/DeltaRAG-Studio"');
   expect(html).not.toContain("deltarag.org");
-  expect(html).not.toContain("DeltaRAG Studio");
+  expect(html).not.toContain("Delta Studio");
   expect(html).not.toContain("DeltaRAG-Studio/DeltaRAG");
   for (const locale of ["en", "zh", "ja"] as const) {
     const notes = releaseNotesFor(locale);

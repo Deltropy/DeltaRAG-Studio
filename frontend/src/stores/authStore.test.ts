@@ -87,7 +87,7 @@ describe("auth session", () => {
     };
     const demoInfo = {
       enabled: true,
-      workspace_name: "Delta Studio Live Demo",
+      workspace_name: "DeltaRAG Studio Live Demo",
       reset_interval_hours: 6,
       readonly: true,
       max_chat_turns: 30,

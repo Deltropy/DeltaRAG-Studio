@@ -1,4 +1,4 @@
-/* Delta Studio Service Worker */
+/* DeltaRAG Studio Service Worker */
 const SW_VERSION = "__DELTARAG_SW_VERSION__";
 const SHELL_CACHE = `deltarag-shell-${SW_VERSION}`;
 const ASSET_CACHE = `deltarag-assets-${SW_VERSION}`;

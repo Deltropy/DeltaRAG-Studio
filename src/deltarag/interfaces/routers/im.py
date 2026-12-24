@@ -249,7 +249,7 @@ async def _handle_telegram(
         return JSONResponse({"ok": True})
     chat_id, text = parsed
     if not text:
-        reply = "Delta Studio is connected. Send a question to search this knowledge base."
+        reply = "DeltaRAG Studio is connected. Send a question to search this knowledge base."
     else:
         reply = await scoped_answer(svc, channel, text)
     token = str(creds.get("bot_token") or "")

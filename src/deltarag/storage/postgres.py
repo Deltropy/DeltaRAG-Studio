@@ -36,6 +36,7 @@ from deltarag.storage.base import (
     compute_collection_reuse_stats,
 )
 from deltarag.storage.bitemporal import ensure_utc, partition_for_valid, subtract_valid
+from deltarag.storage.bm25 import score_rows as _bm25_score_rows
 from deltarag.storage.chat_previews import ChatPreviewStore
 from deltarag.storage.document_leases import DocumentLeaseStore
 from deltarag.storage.ingest_jobs import (
@@ -53,7 +54,6 @@ from deltarag.storage.postgres_rls import (
 )
 from deltarag.storage.postgres_vectors import parse_vector, vector_literal
 from deltarag.storage.qdrant_projection import QdrantProjection
-from deltarag.storage.sqlite import _bm25_score_rows
 from deltarag.storage.tenant_context import system_rls_bypass
 from deltarag.storage.visualization import CollectionVisualization, read_collection_visualization
 

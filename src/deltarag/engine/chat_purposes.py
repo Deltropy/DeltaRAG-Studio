@@ -96,7 +96,7 @@ def _build_system_prompt(batch: list[Purpose]) -> str:
         )
     schema = "{\n" + ",\n".join(schema_lines) + "\n}"
     return (
-        "You are a strict structured-output generator for Delta Studio.\n"
+        "You are a strict structured-output generator for DeltaRAG Studio.\n"
         "Your ONLY job is to output a single valid JSON object matching this exact schema:\n"
         f"{schema}\n\n"
         "Mandatory rules:\n"

@@ -54,7 +54,7 @@ def _parser() -> _Parser:
     parser = _Parser(
         prog="deltarag",
         parents=[common],
-        description="Delta Studio command line.",
+        description="DeltaRAG Studio command line.",
         epilog="deltarag -v prints this client version. deltarag man <command> prints one command.",
     )
     parser.set_defaults(command="")
@@ -80,7 +80,7 @@ def _parser() -> _Parser:
     login = commands.add_parser(
         "login",
         parents=[remote],
-        help=f"Sign in to Delta Studio ({OFFICIAL_CLOUD_HOST}) or a --host.",
+        help=f"Sign in to DeltaRAG Studio ({OFFICIAL_CLOUD_HOST}) or a --host.",
     )
     login.add_argument("--api-key", default="")
     login.add_argument(
@@ -105,7 +105,7 @@ def _parser() -> _Parser:
     evaluated.add_argument("--keep-collection", default="")
     evaluated.add_argument("--top-k", type=int, default=5)
     evaluated.add_argument("--seed", default="")
-    serve = commands.add_parser("serve", parents=[flags], help="Start local Delta Studio.")
+    serve = commands.add_parser("serve", parents=[flags], help="Start local DeltaRAG Studio.")
     serve.add_argument("--host", dest="listen_host", default="", help="Local listen address.")
     serve.add_argument(
         "--port", "-p", type=int, default=0,
@@ -634,7 +634,7 @@ def main(argv: list[str] | None = None) -> int:
             return _emit(payload, as_json="--json" in raw, quiet="--quiet" in raw)
         args = parser.parse_args(raw)
         if not args.command:
-            raise CliError("invalid_argument", "Choose a command. `deltarag` with no arguments starts local Delta Studio.")
+            raise CliError("invalid_argument", "Choose a command. `deltarag` with no arguments starts local DeltaRAG Studio.")
         as_json = bool(getattr(args, "json", False))
         quiet = bool(getattr(args, "quiet", False))
         if args.command in {"man", "help"}:

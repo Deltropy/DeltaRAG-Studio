@@ -1,6 +1,7 @@
+import { RecentUpdates } from "@/components/overview/RecentUpdates";
+import { LoadFailure } from "@/components/overview/LoadFailure";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowRight,
   Database,
   Download,
   FileDiff,
@@ -29,14 +30,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/primitives";
-import { PrismHeroArt } from "@/components/ui/PrismHeroArt";
+import { AsciiRefraction } from "@/components/ui/AsciiRefraction";
 import {
   CardGridSkeleton,
   KpiCardsSkeleton,
   TableRowsSkeleton,
 } from "@/components/ui/Skeleton";
 import { useI18n } from "@/i18n";
-import { cn, formatBytes, formatDateTime, formatMs, formatPercent } from "@/lib/utils";
+import { cn, formatBytes, formatMs, formatPercent } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
@@ -48,32 +49,35 @@ export function OverviewPage() {
   const { locale, t } = useI18n();
   const useZhCopy = locale === "zh" || locale === "zh-TW";
   const { activeCollection, openUploadModal } = useWorkspaceStore();
-  const canWrite = useAuthStore(
-    (s) => (s.currentUser?.effective_role ?? s.currentUser?.role) !== "viewer",
-  );
-
+  const { loaded, initialized, demoMode, currentUser } = useAuthStore();
+  const canWrite = loaded && !demoMode && (!initialized || currentUser?.permissions.includes("docs:write"));
   const [datasetsOpen, setDatasetsOpen] = useState(false);
   const [datasetFilter, setDatasetFilter] = useState<DatasetCategoryFilter>("all");
   const [importingId, setImportingId] = useState<string | null>(null);
 
-  const { data: collections = [], isLoading: collectionsLoading } = useQuery({
+  const { data: collections = [], isLoading: collectionsLoading,
+    error: collectionsError, refetch: reloadCollections } = useQuery({
     queryKey: ["collections"],
     queryFn: api.listCollections,
   });
 
-  const { data: commits = [], isLoading: commitsLoading } = useQuery({
-    queryKey: ["commits", activeCollection],
-    queryFn: () => api.listCommits(activeCollection, 15),
+  const { data: commits = [], isLoading: commitsLoading,
+    error: commitsError, refetch: reloadCommits, isFetching: refreshing } = useQuery({
+    queryKey: ["commits", activeCollection, 100],
+    queryFn: () => api.listCommits(activeCollection, 100),
   });
 
-  const { data: health, isLoading: healthLoading } = useQuery({
+  const { data: health, isLoading: healthLoading,
+    error: healthError, refetch: reloadHealth } = useQuery({
     queryKey: ["system-health"],
     queryFn: () => api.getHealth(false),
   });
 
-  const { data: datasets = [], isLoading: datasetsLoading } = useQuery({
+  const { data: datasets = [], isLoading: datasetsLoading,
+    error: datasetsError, refetch: reloadDatasets } = useQuery({
     queryKey: ["sample-datasets"],
     queryFn: api.listSampleDatasets,
+    enabled: !!canWrite && (datasetsOpen || (!commitsLoading && !commitsError && commits.length === 0)),
   });
 
   const { dynamicDatasets, staticDatasets, availableDynamic, availableStatic, availableDatasets } =
@@ -93,16 +97,25 @@ export function OverviewPage() {
       };
     }, [datasets]);
 
+  const canCompact = loaded && !demoMode && (!initialized ||
+    (currentUser?.permissions.includes("collections:write") &&
+      (health?.storage_backend !== "postgres" || currentUser.role === "admin")));
+
+  const refreshCollection = () => {
+    for (const key of ["commits", "documents", "versions", "reader-tree", "browse-tree", "tree-diff", "collection-visualize"]) {
+      qc.invalidateQueries({ queryKey: [key, activeCollection] });
+    }
+    qc.invalidateQueries({ queryKey: ["collections"] });
+    qc.invalidateQueries({ queryKey: ["system-health"] });
+  };
+
   const handleImportDataset = async (datasetId: string, displayName: string) => {
+    if (!canWrite || importingId) return;
     setImportingId(datasetId);
     try {
       const receipts = await api.seedDemo(activeCollection, datasetId);
       qc.invalidateQueries({ queryKey: ["sample-datasets"] });
-      qc.invalidateQueries({ queryKey: ["collections"] });
-      qc.invalidateQueries({ queryKey: ["commits", activeCollection] });
-      qc.invalidateQueries({ queryKey: ["documents", activeCollection] });
-      qc.invalidateQueries({ queryKey: ["collection-visualize", activeCollection] });
-      qc.invalidateQueries({ queryKey: ["system-health"] });
+      refreshCollection();
       toast.success(t("datasets.imported", { name: displayName, count: receipts.length }));
       setDatasetsOpen(false);
     } catch (err) {
@@ -169,6 +182,7 @@ export function OverviewPage() {
           : t("overview.kpiZeroLlm");
 
   const renderDatasetSections = () => {
+    if (datasetsError) return <LoadFailure title={t("datasets.title")} error={datasetsError} retry={() => reloadDatasets()} />;
     if (datasetsLoading) {
       return <CardGridSkeleton count={4} colsClassName="grid-cols-1 gap-3 sm:grid-cols-2" />;
     }
@@ -357,15 +371,19 @@ export function OverviewPage() {
           </div>
 
           <div className="relative z-10 flex items-center justify-center px-4 pb-4 md:py-3 md:pr-6">
-            <PrismHeroArt className="h-auto w-full max-w-[230px] sm:max-w-[330px]" />
+            <AsciiRefraction className="h-[150px] w-full max-w-[480px] md:h-[190px]" />
           </div>
         </div>
       </section>
 
       {/* 4 KPI Cards */}
-      {collectionsLoading && healthLoading ? (
+      {collectionsError ? (
+        <LoadFailure title={t("overview.title")} error={collectionsError} retry={() => reloadCollections()} />
+      ) : healthError ? (
+        <LoadFailure title={t("overview.kpiAssets")} error={healthError} retry={() => reloadHealth()} />
+      ) : collectionsLoading || healthLoading ? (
         <KpiCardsSkeleton count={4} />
-      ) : (
+      ) : !col ? null : (
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           <Card className="p-3 sm:p-4">
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
@@ -385,7 +403,7 @@ export function OverviewPage() {
               })}
             </div>
             <div className="mt-1 text-[10.5px] sm:text-[11px] text-fg-muted">
-              {t("overview.kpiDim", { dim: col?.embedding_dim ?? 1024 })}
+              {t("overview.kpiDim", { dim: col.embedding_dim ?? "—" })}
             </div>
           </Card>
 
@@ -426,8 +444,9 @@ export function OverviewPage() {
           <Card className="p-3 sm:p-4">
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-fg-muted">
               <span className="truncate">{t("overview.kpiIndexHealth")}</span>
-              {canWrite && (
+              {canCompact && (
                 <button
+                  aria-label={t("overview.compact")}
                   type="button"
                   onClick={() => compactMutation.mutate()}
                   disabled={compactMutation.isPending}
@@ -454,14 +473,16 @@ export function OverviewPage() {
               </span>
             </div>
             <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-[11px] text-fg-muted truncate">
-              {t("overview.storageBackend", { backend: health?.storage_backend ?? "sqlite" })}
+              {t("overview.storageBackend", { backend: health?.storage_backend ?? "—" })}
             </div>
           </Card>
         </div>
       )}
 
       {/* Loading Skeleton OR Empty State OR Recent Updates */}
-      {commitsLoading ? (
+      {commitsError ? (
+        <LoadFailure title={t("overview.recentCommits")} error={commitsError} retry={() => reloadCommits()} />
+      ) : commitsLoading ? (
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
             <div className="flex items-center gap-2">
@@ -473,6 +494,8 @@ export function OverviewPage() {
           </div>
           <TableRowsSkeleton rows={5} withAvatar={false} />
         </Card>
+      ) : !commits.length && !canWrite ? (
+        <Card className="p-6 text-center text-sm text-fg-muted">{t("studio.readOnlyEmpty")}</Card>
       ) : commits.length === 0 ? (
         <Card className="p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -503,94 +526,12 @@ export function OverviewPage() {
           {renderDatasetSections()}
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
-            <div className="flex items-center gap-2">
-              <FileDiff className="h-4 w-4 text-fg-muted" />
-              <h2 className="text-[13px] font-semibold text-fg">
-                {t("overview.recentCommits")}
-              </h2>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => navigate("/documents")}>
-              {t("overview.allDocs")} <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-
-          <div className="divide-y divide-hairline">
-            {commits.map((item) => {
-              const s = item.diff_summary;
-              const tot = Math.max(
-                1,
-                (s.reused || 0) + (s.shifted || 0) + (s.inserted || 0) + (s.expired || 0),
-              );
-              return (
-                <div
-                  key={item.version_id}
-                  onClick={() => navigate(`/diff/${item.lineage_id}`)}
-                  className="flex items-center justify-between gap-2.5 sm:gap-4 px-3.5 sm:px-4 py-3 hover:bg-elevated/60 transition-colors cursor-pointer"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="truncate max-w-full text-[13px] font-medium text-fg">
-                        {item.title}
-                      </span>
-                      <Badge className="font-mono text-[10px]">v{item.version}</Badge>
-                      <Badge className="font-mono text-[10px] uppercase">
-                        {item.source_format}
-                      </Badge>
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 sm:gap-2 font-mono text-[10.5px] sm:text-[11px] text-fg-muted">
-                      <span className="truncate">{item.external_id}</span>
-                      <span className="shrink-0">·</span>
-                      <span className="shrink-0">{formatDateTime(item.committed_at)}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
-                    <div className="hidden sm:flex flex-col items-end gap-1">
-                      <div className="flex h-1.5 w-28 overflow-hidden rounded-full bg-muted">
-                        <div
-                          style={{ width: `${((s.reused || 0) / tot) * 100}%` }}
-                          className="bg-delta-reused"
-                        />
-                        <div
-                          style={{ width: `${((s.shifted || 0) / tot) * 100}%` }}
-                          className="bg-delta-shifted"
-                        />
-                        <div
-                          style={{ width: `${((s.inserted || 0) / tot) * 100}%` }}
-                          className="bg-delta-inserted"
-                        />
-                        <div
-                          style={{ width: `${((s.expired || 0) / tot) * 100}%` }}
-                          className="bg-delta-expired"
-                        />
-                      </div>
-                      <div className="font-mono text-[10px] text-fg-muted tabular-nums">
-                        {s.reused}R · {s.shifted}S · {s.inserted}E · {s.expired}A
-                      </div>
-                    </div>
-
-                    <div className="text-right font-mono tabular-nums">
-                      <div className="text-xs font-medium text-delta-reused">
-                        {formatPercent(s.reuse_ratio || 0)}
-                      </div>
-                      <div className="text-[10px] text-fg-muted">
-                        {formatMs(s.timings?.total_ms || 0)}
-                      </div>
-                    </div>
-
-                    <ArrowRight className="h-3.5 w-3.5 text-fg-muted" />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
+        <RecentUpdates key={activeCollection} collection={activeCollection} commits={commits}
+          refreshing={refreshing} refresh={refreshCollection} />
       )}
 
       {/* Sample Datasets Modal — Bounded height with pinned header/footer & scrollable body */}
-      <Dialog open={datasetsOpen} onOpenChange={setDatasetsOpen}>
+      <Dialog open={!!canWrite && datasetsOpen} onOpenChange={setDatasetsOpen}>
         <DialogContent className="max-w-3xl flex flex-col overflow-hidden p-0">
           <div className="shrink-0 border-b border-hairline px-4 sm:px-5 pt-4 sm:pt-5 pb-3 sm:pb-3.5 pr-11">
             <DialogHeader className="mb-0">

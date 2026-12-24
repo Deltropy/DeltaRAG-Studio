@@ -43,8 +43,8 @@ from deltarag.models import (
 from deltarag.providers.base import BaseEmbedder, BaseReranker, ModalInput
 from deltarag.retrieval_budget import SCAN_WORKERS, bounded_scan, check_query
 from deltarag.storage.base import StorageBackend
+from deltarag.storage.bm25 import score_rows as _bm25_score_rows
 from deltarag.storage.cas import LocalCAS
-from deltarag.storage.sqlite import _bm25_score_rows
 
 _UNSET: Any = object()
 
