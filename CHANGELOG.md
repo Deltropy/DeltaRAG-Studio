@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Deployment tooling pulls release images from `ghcr.io/deltropy/deltarag-studio`, matching `release.yml` (`ghcr.io/${{ github.repository }}`) after the repository moved to `Deltropy/DeltaRAG-Studio`. `deploy.sh`, `deploy.ps1`, `deploy_ops.ps1`, `compose.ghcr.yml`, every README's one-command Docker example and the deployment design note now use the new path, and `DELTARAG_IMAGE_REPO` overrides it. Auto-update and `--version` upgrades had failed to resolve `ghcr.io/deltarag-studio/deltarag` for v0.3.9 and v0.3.10, leaving deployments on v0.3.8 (or earlier).
+
 ## [0.3.10] - 2026-12-24
 
 ### Retrieval

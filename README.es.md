@@ -198,7 +198,7 @@ En Linux, instala Docker Engine y el complemento de Docker Compose, y ejecuta el
 **Inicio sin clonar (Docker)**
 
 ```sh
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 ```
 
 **Asistente interactivo / Compose (Linux, macOS, WSL)**

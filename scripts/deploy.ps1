@@ -81,6 +81,7 @@ $versionState = Join-Path $dataDirAbs ".deployment-version"
 $logFile = Join-Path $dataDirAbs "autoupdate.log"
 $lockFile = Join-Path $dataDirAbs ".autoupdate.lock"
 $releaseRepo = if ($env:DELTARAG_RELEASE_REPO) { $env:DELTARAG_RELEASE_REPO } else { "Deltropy/DeltaRAG-Studio" }
+$imageRepo = if ($env:DELTARAG_IMAGE_REPO) { $env:DELTARAG_IMAGE_REPO } else { "ghcr.io/deltropy/deltarag-studio" }
 $doclingServeImage = "ghcr.io/docling-project/docling-serve:v1.41.0"
 $slug = ("$mode-" + ($DataDir -replace '^\./', '')).ToLowerInvariant() -replace '[^a-z0-9]+', '-' -replace '^-|-$', ''
 $taskName = "DeltaRAG-AutoUpdate-$slug"
@@ -235,7 +236,7 @@ function Get-TickArgs {
 if ($Plan) {
   $services = @("app") + $backing
   if ($Proxy) { $services += $Proxy }
-  $plannedImage = if ($Upgrade) { "ghcr.io/deltarag-studio/deltarag:$Version" }
+  $plannedImage = if ($Upgrade) { "${imageRepo}:$Version" }
     elseif ($recordedImage) { $recordedImage }
     else { "local build" }
   $plannedDocling = if ($useDocling) { $doclingServeImage } else { "" }
@@ -346,7 +347,7 @@ if ($LASTEXITCODE -ne 0) { throw "Cannot reach the Docker daemon. Start Docker D
 
 $env:DELTARAG_BUILD_TARGET = $buildTarget
 if ($Upgrade) {
-  $env:DELTARAG_IMAGE = "ghcr.io/deltarag-studio/deltarag:$Version"
+  $env:DELTARAG_IMAGE = "${imageRepo}:$Version"
   $NoBuild = $true
 } elseif ($recordedImage) {
   $env:DELTARAG_IMAGE = $recordedImage

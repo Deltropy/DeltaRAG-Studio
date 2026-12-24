@@ -198,7 +198,7 @@ Unter Linux Docker Engine und das Docker-Compose-Plug-in installieren und den Be
 **Schnellstart ohne Klonen (Docker)**
 
 ```sh
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 ```
 
 **Interaktiver Assistent / Compose (Linux, macOS, WSL)**

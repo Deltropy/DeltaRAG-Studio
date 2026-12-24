@@ -52,6 +52,10 @@ ASSUME_YES=0
 AUTO_SYNC=0
 RELEASE_REPO="${DELTARAG_RELEASE_REPO:-Deltropy/DeltaRAG-Studio}"
 RELEASE_API_URL="${DELTARAG_RELEASE_API_URL:-}"
+# release.yml publishes to ghcr.io/${{ github.repository }}; keep in sync with
+# the repository name (pyproject.toml Repository / RELEASE_REPO). A guard test
+# in tests/test_deploy_script.py fails when these drift apart.
+IMAGE_REPO="${DELTARAG_IMAGE_REPO:-ghcr.io/deltropy/deltarag-studio}"
 DOCLING_SERVE_IMAGE="ghcr.io/docling-project/docling-serve:v1.41.0"
 USE_DOCLING=0
 
@@ -317,7 +321,7 @@ BACKING_SERVICES="$SERVICES"
 if [ -n "$PROXY" ]; then SERVICES="$SERVICES $PROXY"; fi
 
 if [ "$UPGRADE" -eq 1 ]; then
-  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION"
+  DELTARAG_IMAGE="$IMAGE_REPO:$VERSION"
   BUILD=0
 elif [ -s "$IMAGE_STATE" ]; then
   DELTARAG_IMAGE="$(cat "$IMAGE_STATE")"
@@ -883,7 +887,7 @@ auto_update_once() {
   autoupdate_log "New release detected: ${current_tag:-unknown} -> $latest_tag. Upgrading ($MODE)..."
   UPGRADE=1
   VERSION="$latest_tag"
-  DELTARAG_IMAGE="ghcr.io/deltarag-studio/deltarag:$VERSION"
+  DELTARAG_IMAGE="$IMAGE_REPO:$VERSION"
   BUILD=0
   export DELTARAG_IMAGE
   ACTION="up"
@@ -1089,7 +1093,7 @@ upgrade_stack() {
   elif [ -s "$IMAGE_STATE" ]; then
     previous_image=$(cat "$IMAGE_STATE")
   elif [ -s "$VERSION_STATE" ]; then
-    previous_image="ghcr.io/deltarag-studio/deltarag:$(cat "$VERSION_STATE")"
+    previous_image="$IMAGE_REPO:$(cat "$VERSION_STATE")"
   fi
   if [ -n "$local_container" ] || [ -s "$DATA_DIR_ABS/deltarag.db" ] ||
      { uses_postgres && [ -n "$(compose ps -a -q paradedb)" ]; }; then

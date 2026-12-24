@@ -178,7 +178,7 @@ function Update-DeltaRagImage {
   } elseif (Test-Path $imageState) {
     $previous = (Get-Content $imageState -Raw).Trim()
   } elseif (Test-Path $versionState) {
-    $previous = "ghcr.io/deltarag-studio/deltarag:$((Get-Content $versionState -Raw).Trim())"
+    $previous = "ghcr.io/deltropy/deltarag-studio:$((Get-Content $versionState -Raw).Trim())"
   }
   if ($container -or (Test-Path (Join-Path $dataDirAbs "deltarag.db")) -or
       ($postgres -and (Invoke-Compose ps -a -q paradedb))) {

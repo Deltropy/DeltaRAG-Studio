@@ -219,7 +219,7 @@ deltarag logout
 SQLite 数据及附件保存在 Docker 的 `deltarag_data` 卷中。为避免与宿主机常见服务端口冲突，Docker 宿主机默认端口统一使用非冲突高位段（Studio `18080`、ParadeDB `15432`、Qdrant `16333`/`16334`、Redis `16379`、RustFS `19000`/`19001`、vLLM `18001`–`18003`、Ollama `21434`）。
 
 ```sh
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 ```
 
 打开 `http://localhost:18080`，用 `docker exec deltarag cat /app/data/.bootstrap-token` 获取首个平台管理员的注册令牌。只在本机试用时，可将端口映射改为 `127.0.0.1:18080:8080`。两套多版本示例支持离线使用。四套 BEIR/HotpotQA 静态示例首次导入时从对应 GitHub 标签下载，随后使用数据目录中的缓存。

@@ -158,11 +158,11 @@ Studio 路由在 `frontend/src/App.tsx`：概览、知识库、文档、差异�
 
 | 启动方式 | 容器内监听 | 宿主机映射 | 数据 |
 | --- | --- | --- | --- |
-| `docker run ghcr.io/deltarag-studio/deltarag`，工作目录 `/app` 且存在容器标记，没有 `deltarag.yaml` | `container_startup` 把端口设为 8080，主机 `0.0.0.0` | README 使用 `18080:8080`。卷 `/app/data` 对应默认相对路径 `./data` | SQLite ` /app/data/deltarag.db`，CAS `/app/data/blobs`，bootstrap token 在同目录 |
+| `docker run ghcr.io/deltropy/deltarag-studio`，工作目录 `/app` 且存在容器标记，没有 `deltarag.yaml` | `container_startup` 把端口设为 8080，主机 `0.0.0.0` | README 使用 `18080:8080`。卷 `/app/data` 对应默认相对路径 `./data` | SQLite ` /app/data/deltarag.db`，CAS `/app/data/blobs`，bootstrap token 在同目录 |
 | `docker-compose.yml` | 环境变量把端口固定为 8000 | `127.0.0.1:18080:8000` | PostgreSQL，不是这条命令里的 SQLite。数据卷默认 `./data:/app/data` |
 | `docker-compose.lite.yml` | 8000 | 见该文件 | 显式 `DELTARAG_SQLITE_PATH=/app/data/deltarag.db` |
 
-镜像仓库由 `release.yml` 发布为 `ghcr.io/${{ github.repository }}`，稳定版标签同时有 `latest`。当前仓库已迁移至 `Deltropy/DeltaRAG-Studio`；在新仓库发布前，现有公开镜像仍沿用原地址 `ghcr.io/deltarag-studio/deltarag`。Compose 默认镜像名是本地标签 `deltarag-full:local`，只有设置 `DELTARAG_IMAGE` 才指向 GHCR。
+镜像仓库由 `release.yml` 发布为 `ghcr.io/${{ github.repository }}`，稳定版标签同时有 `latest`。当前仓库为 `Deltropy/DeltaRAG-Studio`，因此 v0.3.9 起的镜像发布在 `ghcr.io/deltropy/deltarag-studio`；v0.3.8 及更早版本仍保留在旧地址 `ghcr.io/deltarag-studio/deltarag`。`scripts/deploy.sh`（以及 PowerShell 脚本、`compose.ghcr.yml`）统一从新地址拉取，可用 `DELTARAG_IMAGE_REPO` 覆盖。Compose 默认镜像名是本地标签 `deltarag-full:local`，只有设置 `DELTARAG_IMAGE` 才指向 GHCR。
 
 Release 工作流构建多架构镜像和 GitHub Release 附件（wheel、sdist、Studio tar、compose tar、benchmark evidence）。它不发布到 PyPI。
 

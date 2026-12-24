@@ -547,7 +547,7 @@ def test_deploy_sh_demo_mode_plan(tmp_path: Path) -> None:
         check=True,
     )
     assert "mode=full" in latest.stdout
-    assert "image=ghcr.io/deltarag-studio/deltarag:latest" in latest.stdout
+    assert "image=ghcr.io/deltropy/deltarag-studio:latest" in latest.stdout
 
     au_plan = subprocess.run(
         [

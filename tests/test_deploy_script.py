@@ -66,7 +66,7 @@ def _run(*args, env=None, check=True, timeout=15):
         "docling_image=ghcr.io/docling-project/docling-serve:v1.41.0",
     ]),
     (("--full", "--components", "postgres,docling", "--version", "v0.2.9"), [
-        "image=ghcr.io/deltarag-studio/deltarag:v0.2.9\n", "build_target=runtime",
+        "image=ghcr.io/deltropy/deltarag-studio:v0.2.9\n", "build_target=runtime",
         "docling_image=ghcr.io/docling-project/docling-serve:v1.41.0",
     ]),
     (("--lite-to-full", "--components", "postgres,docling"), [
@@ -148,7 +148,7 @@ def test_failed_upgrade_preserves_recorded_release_and_stops_after_three_attempt
     env, log = docker_stub
     data = tmp_path / "upgrade"
     _make_database(data)
-    (data / ".deployment-image").write_text("ghcr.io/deltarag-studio/deltarag:v0.2.6\n")
+    (data / ".deployment-image").write_text("ghcr.io/deltropy/deltarag-studio:v0.2.6\n")
     (data / ".deployment-version").write_text("v0.2.6\n")
     release = tmp_path / "release.json"
     release.write_text(json.dumps({"tag_name": "v0.9.9"}))
@@ -159,7 +159,7 @@ def test_failed_upgrade_preserves_recorded_release_and_stops_after_three_attempt
         assert "Restarting the previous image" in result.stderr
     fourth = _run("--data-dir", data, "--auto-update-once", env=env)
     assert "Skipping v0.9.9" in fourth.stdout
-    assert log.read_text().count("pull ghcr.io/deltarag-studio/deltarag:v0.9.9") == 3
+    assert log.read_text().count("pull ghcr.io/deltropy/deltarag-studio:v0.9.9") == 3
     assert log.read_text().count("app|sha256:old-image|") == 3
     assert len(list((data / "backups").glob("*/deltarag.db"))) == 3
     assert (data / ".deployment-version").read_text().strip() == "v0.2.6"
@@ -189,7 +189,7 @@ def test_auto_update_holds_when_latest_release_is_not_newer(tmp_path, docker_stu
     )
     if decision == "upgrade":
         assert f"New release detected: {current} -> {latest}" in result.stdout
-        assert f"pull ghcr.io/deltarag-studio/deltarag:{latest}" in log.read_text(encoding="utf-8")
+        assert f"pull ghcr.io/deltropy/deltarag-studio:{latest}" in log.read_text(encoding="utf-8")
         return
     assert not log.exists()
     if decision == "current":
@@ -203,7 +203,7 @@ def test_v029_docling_upgrade_rolls_back_after_backup(tmp_path, docker_stub):
     data = tmp_path / "from-v029"
     _make_database(data)
     (data / ".deployment-components").write_text("postgres,docling\n")
-    (data / ".deployment-image").write_text("ghcr.io/deltarag-studio/deltarag:v0.2.9-docling\n")
+    (data / ".deployment-image").write_text("ghcr.io/deltropy/deltarag-studio:v0.2.9-docling\n")
     (data / ".deployment-version").write_text("v0.2.9\n")
     release = tmp_path / "release.json"
     release.write_text(json.dumps({"tag_name": "v0.3.0"}))
@@ -216,7 +216,7 @@ def test_v029_docling_upgrade_rolls_back_after_backup(tmp_path, docker_stub):
     assert result.returncode == 1
     assert "Restarting the previous image (sha256:old-image)" in result.stderr
     text = log.read_text()
-    assert "pull ghcr.io/deltarag-studio/deltarag:v0.3.0" in text
+    assert "pull ghcr.io/deltropy/deltarag-studio:v0.3.0" in text
     assert "pull ghcr.io/docling-project/docling-serve:v1.41.0" in text
     assert "v0.3.0-docling" not in text
     assert list((data / "backups").glob("*/deltarag.dump"))
@@ -233,7 +233,7 @@ def test_demo_full_upgrade_backs_up_postgres_not_sqlite(tmp_path, docker_stub):
     env, log = docker_stub
     data = tmp_path / "demo-full"
     data.mkdir()
-    (data / ".deployment-image").write_text("ghcr.io/deltarag-studio/deltarag:v0.3.3\n")
+    (data / ".deployment-image").write_text("ghcr.io/deltropy/deltarag-studio:v0.3.3\n")
     (data / ".deployment-version").write_text("v0.3.3\n")
     release = tmp_path / "release.json"
     release.write_text(json.dumps({"tag_name": "v0.3.4"}))
@@ -246,7 +246,7 @@ def test_demo_full_upgrade_backs_up_postgres_not_sqlite(tmp_path, docker_stub):
     # A pg_dump was taken, not a SQLite snapshot.
     assert list((data / "backups").glob("*/deltarag.dump"))
     assert not list((data / "backups").glob("*/deltarag.db"))
-    assert "pull ghcr.io/deltarag-studio/deltarag:v0.3.4" in log.read_text()
+    assert "pull ghcr.io/deltropy/deltarag-studio:v0.3.4" in log.read_text()
     assert (data / ".deployment-version").read_text().strip() == "v0.3.4"
 
 
@@ -255,7 +255,7 @@ def test_docling_auto_update_preserves_selected_variant(tmp_path, docker_stub):
     data = tmp_path / "full"
     data.mkdir()
     (data / ".deployment-components").write_text("postgres,docling\n")
-    (data / ".deployment-image").write_text("ghcr.io/deltarag-studio/deltarag:v0.2.9-docling\n")
+    (data / ".deployment-image").write_text("ghcr.io/deltropy/deltarag-studio:v0.2.9-docling\n")
     release = tmp_path / "release.json"
     release.write_text(json.dumps({"tag_name": "v0.2.9"}))
     env["DELTARAG_RELEASE_API_URL"] = release.as_uri()
@@ -264,7 +264,7 @@ def test_docling_auto_update_preserves_selected_variant(tmp_path, docker_stub):
     release.write_text(json.dumps({"tag_name": "v0.3.0"}))
     _run("--full", "--data-dir", data, "--auto-update-once", env=env)
     text = log.read_text()
-    assert "pull ghcr.io/deltarag-studio/deltarag:v0.3.0" in text
+    assert "pull ghcr.io/deltropy/deltarag-studio:v0.3.0" in text
     assert "v0.3.0-docling" not in text
     assert "pull ghcr.io/docling-project/docling-serve:v1.41.0" in text
     assert (data / ".deployment-version").read_text().strip() == "v0.3.0"
@@ -428,3 +428,26 @@ def test_compose_redis_password_is_encoded_in_runtime_configuration(monkeypatch)
     monkeypatch.setenv("DELTARAG_REDIS_URL", "redis://redis:6379/0")
     monkeypatch.setenv("DELTARAG_REDIS_PASSWORD", "test:fixture@pass")
     assert load_config().storage.redis_url == "redis://:test%3Afixture%40pass@redis:6379/0"
+
+
+def test_deployment_scripts_pull_from_the_repository_ghcr_path():
+    """The image path must follow the repository name used by release.yml.
+
+    Regression: the repository moved to Deltropy/DeltaRAG-Studio, but the
+    scripts kept pulling ghcr.io/deltarag-studio/deltarag, so v0.3.9 and
+    v0.3.10 auto-upgrades failed with "not found" until held back.
+    """
+    import tomllib
+
+    metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    repository = metadata["project"]["urls"]["Repository"].rstrip("/").split("/", 3)[-1]
+    expected = f"ghcr.io/{repository.lower()}"
+    assert expected == "ghcr.io/deltropy/deltarag-studio"
+
+    deploy = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+    assert f'IMAGE_REPO="${{DELTARAG_IMAGE_REPO:-{expected}}}"' in deploy
+    for name in ("deploy.sh", "deploy.ps1", "deploy_ops.ps1", "compose.ghcr.yml"):
+        text = (ROOT / "scripts" / name).read_text(encoding="utf-8") if name != "compose.ghcr.yml" \
+            else (ROOT / name).read_text(encoding="utf-8")
+        assert "ghcr.io/deltarag-studio/deltarag" not in text, name
+        assert expected in text, name

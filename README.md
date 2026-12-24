@@ -219,7 +219,7 @@ deltarag logout
 No repository checkout is required. Docker keeps the SQLite database and attachments in the `deltarag_data` volume. Published host ports use a conflict-free `+10000` range by default (`18080` Studio, `15432` ParadeDB, `16333`/`16334` Qdrant, `16379` Redis, `19000`/`19001` RustFS, `18001`–`18003` vLLM, `21434` Ollama).
 
 ```sh
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 ```
 
 Open `http://localhost:18080`. Get the first administrator's setup token with `docker exec deltarag cat /app/data/.bootstrap-token`. Add `127.0.0.1:` before the port mapping to restrict this HTTP quickstart to your machine. Two multi-version examples are ready offline. The four compact BEIR/HotpotQA packs download from the matching GitHub tag on first import and are cached in the data directory.

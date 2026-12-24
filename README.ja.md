@@ -198,7 +198,7 @@ Linux では Docker Engine と Docker Compose プラグインをインストー�
 
 ```sh
 # クローン不要の 1 コマンド起動（競合を避けるポート 18080 を使用）
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 
 # リポジトリ直下での対話型デプロイウィザード
 sh scripts/deploy.sh --wizard

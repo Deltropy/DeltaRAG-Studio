@@ -198,7 +198,7 @@ deltarag logout
 
 ```sh
 # 零克隆單一指令啟動（無需下載原始碼，預設對映至非衝突連接埠 18080）
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltarag-studio/deltarag:latest
+docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 
 # 或於倉庫根目錄啟動互動式部署精靈
 sh scripts/deploy.sh --wizard
