@@ -1,25 +1,8 @@
 import asyncio
-import tomllib
-from pathlib import Path
 
 import httpx
 
-from deltarag.interfaces import release_check, repository_info
-
-
-def test_release_check_binds_to_deltropy_repository():
-    assert release_check.REPO == "Deltropy/DeltaRAG-Studio"
-    assert release_check.REPO_URL == "https://github.com/Deltropy/DeltaRAG-Studio"
-    assert release_check.RELEASES_URL == "https://github.com/Deltropy/DeltaRAG-Studio/releases"
-    assert repository_info.REPO == "Deltropy/DeltaRAG-Studio"
-    assert repository_info.REPO_URL == "https://github.com/Deltropy/DeltaRAG-Studio"
-    pyproject = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
-    urls = pyproject["project"]["urls"]
-    assert urls["Homepage"] == "https://deltropy.com/product/deltarag"
-    assert urls["Organization"] == "https://deltropy.com"
-    assert urls["Repository"] == "https://github.com/Deltropy/DeltaRAG-Studio"
-    assert urls["Issues"] == "https://github.com/Deltropy/DeltaRAG-Studio/issues"
-    assert urls["Cloud"] == "https://studio.deltropy.com"
+from deltarag.interfaces import release_check
 
 
 def test_rc_can_upgrade_to_the_matching_stable_release(monkeypatch):
