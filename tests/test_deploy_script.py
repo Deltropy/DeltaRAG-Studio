@@ -13,6 +13,10 @@ import pytest
 from deltarag.config import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
+LEGACY = "ghcr.io/deltarag-studio/deltarag"
+CURRENT = "ghcr.io/deltropy/deltarag-studio"
+MIRROR = "registry.example.org:5000/team/studio"
+SHELLS = ["sh", pytest.param("pwsh", marks=pytest.mark.skipif(not shutil.which("pwsh"), reason="pwsh unavailable"))]
 CREDENTIAL_KEYS = (
     "POSTGRES_PASSWORD", "RUSTFS_ACCESS_KEY", "RUSTFS_SECRET_KEY", "REDIS_PASSWORD", "DELTARAG_BOOTSTRAP_TOKEN",
 )
@@ -28,9 +32,11 @@ def docker_stub(tmp_path):
 printf '%s|%s|%s|%s\n' "$*" "${DELTARAG_IMAGE:-}" "${DELTARAG_COOKIE_SECURE:-}" "${DELTARAG_INTERNAL_BIND_HOST:-}" >> "$MOCK_DOCKER_LOG"
 case "$*" in
   *"ps -a -q app") if [ -n "${MOCK_EXISTING_APP:-}" ]; then printf 'app-container\n'; fi ;;
+  "pull "*) if [ "$2" = "$MOCK_FAIL_PULL" ]; then exit 17; fi ;;
   "inspect "*) printf 'sha256:old-image\n' ;;
   *"exec "*"paradedb"*) printf 'PGDMP\n' ;;
   *"up "*" app")
+    if [ -n "$MOCK_FAIL_TARGET" ] && [ "$DELTARAG_IMAGE" = "$MOCK_FAIL_TARGET" ]; then exit 1; fi
     if [ "${MOCK_FAIL_UPGRADE:-}" = yes ] && [ "${DELTARAG_IMAGE:-}" != "sha256:old-image" ]; then
       test -f "$DELTARAG_DATA_DIR/backups/"*/deltarag.db || test -f "$DELTARAG_DATA_DIR/backups/"*/deltarag.dump || exit 9
       exit 1
@@ -66,7 +72,7 @@ def _run(*args, env=None, check=True, timeout=15):
         "docling_image=ghcr.io/docling-project/docling-serve:v1.41.0",
     ]),
     (("--full", "--components", "postgres,docling", "--version", "v0.2.9"), [
-        "image=ghcr.io/deltropy/deltarag-studio:v0.2.9\n", "build_target=runtime",
+        f"image={LEGACY}:v0.2.9\n", "build_target=runtime",
         "docling_image=ghcr.io/docling-project/docling-serve:v1.41.0",
     ]),
     (("--lite-to-full", "--components", "postgres,docling"), [
@@ -148,7 +154,7 @@ def test_failed_upgrade_preserves_recorded_release_and_stops_after_three_attempt
     env, log = docker_stub
     data = tmp_path / "upgrade"
     _make_database(data)
-    (data / ".deployment-image").write_text("ghcr.io/deltropy/deltarag-studio:v0.2.6\n")
+    (data / ".deployment-image").write_text(f"{LEGACY}:v0.2.6\n")
     (data / ".deployment-version").write_text("v0.2.6\n")
     release = tmp_path / "release.json"
     release.write_text(json.dumps({"tag_name": "v0.9.9"}))
@@ -170,10 +176,10 @@ def test_failed_upgrade_preserves_recorded_release_and_stops_after_three_attempt
     ("v0.3.0", "v0.3.0-rc.1", "hold"),
     ("v0.3.0-rc.1", "v0.3.0-rc.2", "hold"),
     ("v0.2.9", "v0.2.9", "current"),
-    ("v0.3.0-rc.1", "v0.3.0", "upgrade"),
-    ("v0.2.9", "v0.2.10", "upgrade"),
-    ("v0.9.9", "v0.10.0", "upgrade"),
-    ("v0.2.9", "v0.3.0-rc.1", "upgrade"),
+    ("v0.3.0-rc.1", "v0.3.0", LEGACY),
+    ("v0.2.9", "v0.2.10", LEGACY),
+    ("v0.9.9", "v0.10.0", CURRENT),
+    ("v0.2.9", "v0.3.0-rc.1", LEGACY),
 ])
 def test_auto_update_holds_when_latest_release_is_not_newer(tmp_path, docker_stub, current, latest, decision):
     env, log = docker_stub
@@ -185,11 +191,11 @@ def test_auto_update_holds_when_latest_release_is_not_newer(tmp_path, docker_stu
     env["DELTARAG_RELEASE_API_URL"] = release.as_uri()
     result = _run("--data-dir", data, "--auto-update-once", env=env)
     assert (data / ".deployment-version").read_text(encoding="utf-8").strip() == (
-        latest if decision == "upgrade" else current
+        latest if decision in (LEGACY, CURRENT) else current
     )
-    if decision == "upgrade":
+    if decision in (LEGACY, CURRENT):
         assert f"New release detected: {current} -> {latest}" in result.stdout
-        assert f"pull ghcr.io/deltropy/deltarag-studio:{latest}" in log.read_text(encoding="utf-8")
+        assert f"pull {decision}:{latest}" in log.read_text(encoding="utf-8")
         return
     assert not log.exists()
     if decision == "current":
@@ -203,7 +209,7 @@ def test_v029_docling_upgrade_rolls_back_after_backup(tmp_path, docker_stub):
     data = tmp_path / "from-v029"
     _make_database(data)
     (data / ".deployment-components").write_text("postgres,docling\n")
-    (data / ".deployment-image").write_text("ghcr.io/deltropy/deltarag-studio:v0.2.9-docling\n")
+    (data / ".deployment-image").write_text(f"{LEGACY}:v0.2.9-docling\n")
     (data / ".deployment-version").write_text("v0.2.9\n")
     release = tmp_path / "release.json"
     release.write_text(json.dumps({"tag_name": "v0.3.0"}))
@@ -216,7 +222,7 @@ def test_v029_docling_upgrade_rolls_back_after_backup(tmp_path, docker_stub):
     assert result.returncode == 1
     assert "Restarting the previous image (sha256:old-image)" in result.stderr
     text = log.read_text()
-    assert "pull ghcr.io/deltropy/deltarag-studio:v0.3.0" in text
+    assert f"pull {LEGACY}:v0.3.0" in text
     assert "pull ghcr.io/docling-project/docling-serve:v1.41.0" in text
     assert "v0.3.0-docling" not in text
     assert list((data / "backups").glob("*/deltarag.dump"))
@@ -233,7 +239,7 @@ def test_demo_full_upgrade_backs_up_postgres_not_sqlite(tmp_path, docker_stub):
     env, log = docker_stub
     data = tmp_path / "demo-full"
     data.mkdir()
-    (data / ".deployment-image").write_text("ghcr.io/deltropy/deltarag-studio:v0.3.3\n")
+    (data / ".deployment-image").write_text(f"{LEGACY}:v0.3.3\n")
     (data / ".deployment-version").write_text("v0.3.3\n")
     release = tmp_path / "release.json"
     release.write_text(json.dumps({"tag_name": "v0.3.4"}))
@@ -246,7 +252,7 @@ def test_demo_full_upgrade_backs_up_postgres_not_sqlite(tmp_path, docker_stub):
     # A pg_dump was taken, not a SQLite snapshot.
     assert list((data / "backups").glob("*/deltarag.dump"))
     assert not list((data / "backups").glob("*/deltarag.db"))
-    assert "pull ghcr.io/deltropy/deltarag-studio:v0.3.4" in log.read_text()
+    assert f"pull {LEGACY}:v0.3.4" in log.read_text()
     assert (data / ".deployment-version").read_text().strip() == "v0.3.4"
 
 
@@ -255,7 +261,7 @@ def test_docling_auto_update_preserves_selected_variant(tmp_path, docker_stub):
     data = tmp_path / "full"
     data.mkdir()
     (data / ".deployment-components").write_text("postgres,docling\n")
-    (data / ".deployment-image").write_text("ghcr.io/deltropy/deltarag-studio:v0.2.9-docling\n")
+    (data / ".deployment-image").write_text(f"{LEGACY}:v0.2.9-docling\n")
     release = tmp_path / "release.json"
     release.write_text(json.dumps({"tag_name": "v0.2.9"}))
     env["DELTARAG_RELEASE_API_URL"] = release.as_uri()
@@ -264,7 +270,7 @@ def test_docling_auto_update_preserves_selected_variant(tmp_path, docker_stub):
     release.write_text(json.dumps({"tag_name": "v0.3.0"}))
     _run("--full", "--data-dir", data, "--auto-update-once", env=env)
     text = log.read_text()
-    assert "pull ghcr.io/deltropy/deltarag-studio:v0.3.0" in text
+    assert f"pull {LEGACY}:v0.3.0" in text
     assert "v0.3.0-docling" not in text
     assert "pull ghcr.io/docling-project/docling-serve:v1.41.0" in text
     assert (data / ".deployment-version").read_text().strip() == "v0.3.0"
@@ -442,15 +448,14 @@ def test_deployment_scripts_pull_from_the_repository_ghcr_path():
     metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     repository = metadata["project"]["urls"]["Repository"].rstrip("/").split("/", 3)[-1]
     expected = f"ghcr.io/{repository.lower()}"
-    assert expected == "ghcr.io/deltropy/deltarag-studio"
-
-    deploy = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
-    assert f'IMAGE_REPO="${{DELTARAG_IMAGE_REPO:-{expected}}}"' in deploy
-    for name in ("deploy.sh", "deploy.ps1", "deploy_ops.ps1", "compose.ghcr.yml"):
-        text = (ROOT / "scripts" / name).read_text(encoding="utf-8") if name != "compose.ghcr.yml" \
-            else (ROOT / name).read_text(encoding="utf-8")
-        assert "ghcr.io/deltarag-studio/deltarag" not in text, name
-        assert expected in text, name
+    assert expected == CURRENT
+    for name in ("deploy.sh", "deploy.ps1"):
+        assert expected in (ROOT / "scripts" / name).read_text(encoding="utf-8")
+    compose = (ROOT / "compose.ghcr.yml").read_text(encoding="utf-8")
+    assert f"DELTARAG_IMAGE:-{expected}:latest" in compose
+    assert LEGACY not in compose
+    ops = (ROOT / "scripts" / "deploy_ops.ps1").read_text(encoding="utf-8")
+    assert "ghcr.io/" not in ops  # No independent hard-coded rollback repository.
 
 
 def test_auto_update_migrates_old_runner_and_held_release(tmp_path, docker_stub):
@@ -485,3 +490,127 @@ def test_auto_update_respects_custom_source_and_its_own_hold(tmp_path, docker_st
     env.update(DELTARAG_IMAGE_REPO=mirror, DELTARAG_RELEASE_API_URL=release.as_uri())
     assert "Skipping v0.3.10" in _run("--data-dir", data, "--auto-update-once", env=env).stdout
     assert not log.exists() or "pull " not in log.read_text()
+
+
+def _deploy_version(shell, data, tag, env, *, plan=False):
+    if shell == "sh":
+        return _run("--data-dir", data, "--upgrade", "--version", tag, *(["--plan"] if plan else []),
+                    env=env, check=False)
+    return subprocess.run(
+        ["pwsh", "-NoProfile", "-File", "scripts/deploy.ps1", "-DataDir", str(data),
+         "-Upgrade", "-Version", tag, *(["-Plan"] if plan else [])],
+        cwd=ROOT, env=env, capture_output=True, text=True, timeout=30, check=False,
+    )
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+@pytest.mark.parametrize(("repo", "tag", "expected"), [
+    (None, "v0.2.10", LEGACY),
+    (None, "v0.3.8", LEGACY),
+    (CURRENT, "v0.3.8-rc.2", LEGACY),
+    (LEGACY, "v0.3.8", LEGACY),
+    (None, "v0.3.9-rc.1", CURRENT),
+    (None, "v0.3.9", CURRENT),
+    (LEGACY, "v0.3.10", CURRENT),
+    (LEGACY, "latest", CURRENT),
+    (None, "latest", CURRENT),
+    (None, "v1.0.0", CURRENT),
+    (MIRROR, "v0.3.8", MIRROR),
+])
+def test_image_plan_by_tag(tmp_path, docker_stub, shell, repo, tag, expected):
+    env, log = docker_stub
+    if repo:
+        env["DELTARAG_IMAGE_REPO"] = repo
+    data = tmp_path / "plan"
+    result = _deploy_version(shell, data, tag, env, plan=True)
+    assert result.returncode == 0, result.stderr
+    assert f"image={expected}:{tag}" in result.stdout.splitlines()
+    assert not log.exists() and not data.exists()
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+@pytest.mark.parametrize(("repo", "record", "expected", "container"), [
+    (CURRENT, None, f"{LEGACY}:v0.3.8", False),
+    (CURRENT, "", f"{LEGACY}:v0.3.8", False),
+    (MIRROR, None, f"{MIRROR}:v0.3.8", False),
+    (CURRENT, f"{MIRROR}@sha256:" + "a" * 64, f"{MIRROR}@sha256:" + "a" * 64, False),
+    (CURRENT, f"{MIRROR}:v0.3.8", "sha256:old-image", True),
+])
+def test_failed_cross_registry_upgrade(tmp_path, docker_stub, shell, repo, record, expected, container):
+    env, log = docker_stub
+    data = tmp_path / "deployment"
+    _make_database(data)
+    version = data / ".deployment-version"
+    image = data / ".deployment-image"
+    version.write_bytes(b"v0.3.8\r\n")
+    if record is not None:
+        image.write_text(record)
+    if container:
+        env["MOCK_EXISTING_APP"] = "yes"
+    target = f"{repo}:v0.3.10"
+    env.update(DELTARAG_IMAGE_REPO=repo, MOCK_FAIL_TARGET=target)
+    result = _deploy_version(shell, data, "v0.3.10", env)
+    assert result.returncode != 0
+    assert log.exists(), result.stderr
+    actions = log.read_text().splitlines()
+    assert [line.split("|")[0] for line in actions if line.startswith("pull ")] == [f"pull {target}"], result.stderr
+    starts = [line for line in actions if " up " in line and " app|" in line]
+    assert [line.split("|")[1] for line in starts] == [target, expected]
+    assert "--pull never" in starts[1]
+    assert "Rollback failed" not in result.stdout + result.stderr
+    assert version.read_bytes() == b"v0.3.8\r\n"
+    assert (image.read_text() if image.exists() else None) == record
+    if shell == "sh":
+        (backup,) = (data / "backups").glob("*/deltarag.db")
+        with sqlite3.connect(backup) as db:
+            assert db.execute("SELECT value FROM fixture").fetchone() == ("retained",)
+    else:
+        assert any("deploy_sqlite.py" in line and f"|{expected}|" in line for line in actions)
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_missing_legacy_tag_never_retries_another_registry(tmp_path, docker_stub, shell):
+    env, log = docker_stub
+    data = tmp_path / "existing"
+    data.mkdir()
+    previous = data / ".deployment-image"
+    previous.write_text(f"{CURRENT}:v0.3.10")
+    env["MOCK_FAIL_PULL"] = f"{LEGACY}:v0.3.8"
+    result = _deploy_version(shell, data, "v0.3.8", env)
+    assert result.returncode != 0
+    assert log.exists(), result.stderr
+    actions = log.read_text().splitlines()
+    assert [line.split("|")[0] for line in actions if line.startswith("pull ")] == [f"pull {LEGACY}:v0.3.8"]
+    assert not any(" up " in line for line in actions)
+    assert previous.read_text() == f"{CURRENT}:v0.3.10"
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_historical_auto_update_counts_failures_against_the_target_repo(tmp_path, docker_stub, shell):
+    env, log = docker_stub
+    data = tmp_path / "old"
+    data.mkdir()
+    (data / ".deployment-version").write_text("v0.3.7\n")
+    holds = data / ".autoupdate-failed"
+    env["MOCK_FAIL_PULL"] = f"{LEGACY}:v0.3.8"
+    if shell == "sh":
+        holds.write_text(f"v0.3.8 3 {CURRENT}\nv0.3.8 2 {LEGACY}\n")
+        release = tmp_path / "release.json"
+        release.write_text(json.dumps({"tag_name": "v0.3.8"}))
+        env["DELTARAG_RELEASE_API_URL"] = release.as_uri()
+        cmd = ["sh", "scripts/deploy.sh", "--data-dir", str(data), "--auto-update-once"]
+        third = f"v0.3.8 3 {LEGACY}"
+    else:
+        holds.write_text(f"v0.3.8 {CURRENT}\n" * 3 + f"v0.3.8 {LEGACY}\n" * 2)
+        env["DELTARAG_DATA_DIR"] = str(data)
+        cmd = ["pwsh", "-NoProfile", "-Command",
+               "function Invoke-RestMethod { @{tag_name='v0.3.8'} }; & ./scripts/deploy.ps1 -AutoUpdateOnce"]
+        third = f"v0.3.8 {LEGACY}"
+    first = subprocess.run(cmd, cwd=ROOT, env=env, text=True, capture_output=True, check=False, timeout=30)
+    assert first.returncode != 0
+    assert holds.read_text().splitlines()[-1] == third, first.stderr
+    retry = subprocess.run(cmd, cwd=ROOT, env=env, text=True, capture_output=True, check=True, timeout=30)
+    assert "Skipping v0.3.8" in retry.stdout
+    assert log.read_text().count(f"pull {LEGACY}:v0.3.8") == 1
+    if shell == "sh":
+        assert "Held back:       v0.3.8 " in _run("--data-dir", data, "--auto-update-status", env=env).stdout
