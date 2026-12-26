@@ -26,12 +26,12 @@ def smoke(version: str) -> None:
         if not callable(commands[name].load()):
             raise TypeError(f"invalid entry point: {name}")
     scripts = Path(sys.executable).parent
-    for name in ("deltarag-setup", "deltarag-mcp"):
+    for name in ("deltarag", "deltarag-setup", "deltarag-mcp"):
         subprocess.run(
             [scripts / name, "--help"], check=True, timeout=45, stdout=subprocess.DEVNULL
         )
 
-    # The current bare command starts Studio, even for --help. Test the actual user path.
+    # Also exercise the bare command: it starts Studio rather than printing help.
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]

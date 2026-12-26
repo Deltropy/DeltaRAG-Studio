@@ -144,7 +144,9 @@ pip install deltarag
 deltarag
 ```
 
-既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。同じ wheel は [v0.3.10 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10) にも付いています。
+既定では `http://127.0.0.1:8000` で待ち受け、SQLite は `~/.deltarag` に置きます。作業ディレクトリに `deltarag.yaml` がある場合、または `DELTARAG_*` をすでに設定している場合は、その保存先とポートが優先されます。パッケージにビルド済みの画面が含まれるとき、または `frontend/dist` があるときは Studio も配信します。
+
+クイックスタートではバージョンを固定しません。安定版の [GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases) に合わせるには、PyPI 公開後に `python -m pip install "deltarag==X.Y.Z"` を実行するか、その版の wheel をダウンロードします。Docker では `ghcr.io/deltropy/deltarag-studio:vX.Y.Z` を指定し、Compose の `.env` を残してください。シェルの環境変数が優先されます。
 
 ### コマンドライン
 
@@ -198,7 +200,7 @@ Linux では Docker Engine と Docker Compose プラグインをインストー�
 
 ```sh
 # クローン不要の 1 コマンド起動（競合を避けるポート 18080 を使用）
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
+docker run -d --name deltarag -p 127.0.0.1:18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 
 # リポジトリ直下での対話型デプロイウィザード
 sh scripts/deploy.sh --wizard
@@ -285,7 +287,7 @@ docker compose up -d --build --wait
 公開済みリリースは `deltarag-compose-vX.Y.Z.tar.gz` を展開して起動します。
 
 ```bash
-DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose --env-file .env -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
 ```
 
 対話セットアップ：

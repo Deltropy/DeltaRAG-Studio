@@ -134,12 +134,7 @@ jobs:
       - name: Package GHCR deployment configuration
         env:
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
-        run: |
-          bundle="$(mktemp -d)"
-          cp docker-compose.yml compose.ghcr.yml "$bundle"
-          cp -r sql "$bundle"
-          printf 'DELTARAG_IMAGE=ghcr.io/%s:%s\nCOMPOSE_PROFILES=enterprise\nDELTARAG_VECTOR_BACKEND=qdrant\nDELTARAG_OBJECT_STORE=rustfs_s3\nDELTARAG_CACHE_BACKEND=redis\n' "${GITHUB_REPOSITORY,,}" "$RELEASE_TAG" > "$bundle/.env"
-          tar -czf "dist/deltarag-compose-$RELEASE_TAG.tar.gz" -C "$bundle" .
+        run: python3 scripts/release_channels.py
 
       - name: Package tracked benchmark evidence and checksums
         env:
@@ -159,7 +154,7 @@ jobs:
 
       - name: Extract Release Notes from CHANGELOG.md
         run: |
-          python3 - "${{ steps.meta.outputs.version }}" <<'PY' > release_notes.md
+          python3 - "${{ steps.meta.outputs.version }}" <<'PY' >> release_notes.md
           import re, sys, pathlib
           ver = sys.argv[1]
           text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
@@ -209,7 +204,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "DeltaRAG ${{ steps.meta.outputs.tag }}"
+          name: "DeltaRAG Studio ${{ steps.meta.outputs.tag }}"
           body_path: release_notes.md
           generate_release_notes: true
           draft: false
