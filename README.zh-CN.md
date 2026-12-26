@@ -170,7 +170,9 @@ pip install deltarag
 deltarag
 ```
 
-默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。同一个 wheel 也附在 [v0.3.10 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10)。
+默认监听 `http://127.0.0.1:8000`，SQLite 数据放在 `~/.deltarag`。工作目录里已有 `deltarag.yaml`，或者已经设置了 `DELTARAG_*`，就继续用那套存储和端口。安装包带有构建好的界面，或者当前目录有 `frontend/dist` 时，这条命令会打开 Studio。
+
+快速安装不锁版本。要与某个正式版 [GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases) 对齐，请在 PyPI 上架后运行 `python -m pip install "deltarag==X.Y.Z"`，或下载该版本的 wheel。Docker 使用 `ghcr.io/deltropy/deltarag-studio:vX.Y.Z`；保留 Compose 包的 `.env`，注意终端环境变量优先。
 
 ### 使用命令行
 
@@ -219,10 +221,10 @@ deltarag logout
 SQLite 数据及附件保存在 Docker 的 `deltarag_data` 卷中。为避免与宿主机常见服务端口冲突，Docker 宿主机默认端口统一使用非冲突高位段（Studio `18080`、ParadeDB `15432`、Qdrant `16333`/`16334`、Redis `16379`、RustFS `19000`/`19001`、vLLM `18001`–`18003`、Ollama `21434`）。
 
 ```sh
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
+docker run -d --name deltarag -p 127.0.0.1:18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 ```
 
-打开 `http://localhost:18080`，用 `docker exec deltarag cat /app/data/.bootstrap-token` 获取首个平台管理员的注册令牌。只在本机试用时，可将端口映射改为 `127.0.0.1:18080:8080`。两套多版本示例支持离线使用。四套 BEIR/HotpotQA 静态示例首次导入时从对应 GitHub 标签下载，随后使用数据目录中的缓存。
+打开 `http://127.0.0.1:18080`，用 `docker exec deltarag cat /app/data/.bootstrap-token` 获取首个平台管理员的注册令牌。该示例仅绑定本机回环地址。两套多版本示例支持离线使用。四套 BEIR/HotpotQA 静态示例首次导入时从对应 GitHub 标签下载，随后使用数据目录中的缓存。
 
 ### 示例数据与科研评测
 
@@ -345,7 +347,7 @@ docker compose up -d --build --wait
 发布包可从 GitHub Releases 下载对应的 `deltarag-compose-vX.Y.Z.tar.gz`，解压后启动已发布镜像：
 
 ```bash
-DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose --env-file .env -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
 ```
 
 也可以用交互式初始化写入 `deltarag.yaml` 并启动所选栈：

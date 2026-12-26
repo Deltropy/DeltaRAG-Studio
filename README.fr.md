@@ -145,7 +145,9 @@ pip install deltarag
 deltarag
 ```
 
-Le service écoute sur `http://127.0.0.1:8000` et enregistre SQLite dans `~/.deltarag`. Un fichier `deltarag.yaml` dans le répertoire courant, ou une variable `DELTARAG_*` déjà définie, conserve son propre stockage et son port. Studio est servi lorsque le paquet contient l’interface construite, ou lorsque `frontend/dist` est présent. La même wheel est jointe à la [version GitHub v0.3.10](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10).
+Le service écoute sur `http://127.0.0.1:8000` et enregistre SQLite dans `~/.deltarag`. Un fichier `deltarag.yaml` dans le répertoire courant, ou une variable `DELTARAG_*` déjà définie, conserve son propre stockage et son port. Studio est servi lorsque le paquet contient l’interface construite, ou lorsque `frontend/dist` est présent.
+
+Le démarrage rapide ne fixe pas la version. Pour retrouver une [version stable sur GitHub](https://github.com/Deltropy/DeltaRAG-Studio/releases), lancez `python -m pip install "deltarag==X.Y.Z"` après publication sur PyPI ou téléchargez le wheel correspondant. Pour Docker, utilisez `ghcr.io/deltropy/deltarag-studio:vX.Y.Z` et conservez le fichier `.env` de Compose. Les variables du shell sont prioritaires.
 
 ### Ligne de commande
 
@@ -198,7 +200,7 @@ Sous Linux, installez Docker Engine et le plug-in Docker Compose, puis exécutez
 **Démarrage sans clonage (Docker)**
 
 ```sh
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
+docker run -d --name deltarag -p 127.0.0.1:18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 ```
 
 **Assistant interactif / Compose (Linux, macOS, WSL)**
@@ -288,7 +290,7 @@ Ouvrez `http://127.0.0.1:18080`. Saisissez le jeton lors de la création du prem
 Pour une version publiée, extrayez `deltarag-compose-vX.Y.Z.tar.gz` puis :
 
 ```bash
-DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose --env-file .env -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
 ```
 
 Initialisation interactive :
