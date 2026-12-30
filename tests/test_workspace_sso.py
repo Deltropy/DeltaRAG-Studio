@@ -299,3 +299,79 @@ async def test_oidc_discovery_requires_public_tls_destination():
         await oidc.discover("http://example.test")
     with pytest.raises(oidc.OIDCError, match="valid response"):
         await oidc.discover("https://127.0.0.1")
+
+
+async def test_forced_sso_member_login_and_owner_recovery(query_config, monkeypatch):
+    """Real Studio HTTP, synthetic provider. Do not infer IdP deployment from this test."""
+    import secrets
+
+    provider = FixtureIdp()
+    monkeypatch.setattr(oidc, "_json_request", provider.request)
+    login = "/api/v1/auth/login"
+    switch = "/api/v1/auth/switch-tenant"
+    owner_login = {"email": "owner@example.com", "password": "password123"}
+    member_login = {"email": "staff@example.test", "password": secrets.token_urlsafe(24)}
+    async with (
+        studio_url(query_config) as url,
+        httpx.AsyncClient(base_url=url, headers={"Origin": url}, trust_env=False) as owner,
+        httpx.AsyncClient(base_url=url, headers={"Origin": url}, trust_env=False) as fresh,
+    ):
+        await _register_admin(owner)
+        (await owner.post(login, json=owner_login)).raise_for_status()
+        (
+            await owner.put("/api/v1/identity/config", json={"public_base_url": url})
+        ).raise_for_status()
+        tenant = await workspace(owner, "Forced SSO")
+        path = sso_settings(tenant)
+        account = await owner.post(
+            "/api/v1/admin/users",
+            json={
+                **member_login,
+                "username": "Staff",
+                "role": "member",
+                "tenant_ids": [tenant],
+            },
+        )
+        account.raise_for_status()
+        async with httpx.AsyncClient(base_url=url, trust_env=False) as before:
+            (await before.post(login, json=member_login)).raise_for_status()
+        draft = await owner.put(
+            path,
+            json={
+                "issuer": ISSUER,
+                "client_id": CLIENT_ID,
+                "client_secret": FIXTURE_SECRET,
+                "options": {
+                    "display_name": "Acme",
+                    "force_sso": True,
+                    "admins_keep_password": False,
+                },
+            },
+        )
+        draft.raise_for_status()
+        test = provider.authorize(await begin_signed_in(owner, path, "test"))
+        from_callback(await owner.get(CALLBACK, params=test), "/settings/profile?sso_tested=1")
+        activated = await owner.post(
+            path + "/enabled",
+            json={
+                "enabled": True,
+                "revision": draft.json()["revision"],
+            },
+        )
+        active = activated.raise_for_status().json()
+        assert active["enabled"] and active["options"]["force_sso"]
+        denied = await fresh.post(login, json=member_login)
+        assert denied.status_code in (401, 403) and "Acme" in denied.text
+        assert (await fresh.get("/api/v1/auth/status")).json()["current_user"] is None
+        (await fresh.post(login, json=owner_login)).raise_for_status()
+        disabled = await fresh.post(
+            path + "/enabled",
+            json={
+                "enabled": False,
+                "revision": active["revision"],
+            },
+        )
+        assert not disabled.raise_for_status().json()["enabled"]
+        async with httpx.AsyncClient(base_url=url, trust_env=False) as restored:
+            (await restored.post(login, json=member_login)).raise_for_status()
+            (await restored.post(switch, json={"tenant_id": tenant})).raise_for_status()
