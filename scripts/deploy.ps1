@@ -81,11 +81,12 @@ $versionState = Join-Path $dataDirAbs ".deployment-version"
 $logFile = Join-Path $dataDirAbs "autoupdate.log"
 $lockFile = Join-Path $dataDirAbs ".autoupdate.lock"
 $releaseRepo = if ($env:DELTARAG_RELEASE_REPO) { $env:DELTARAG_RELEASE_REPO } else { "Deltropy/DeltaRAG-Studio" }
-$imageRepo = if ($env:DELTARAG_IMAGE_REPO) { $env:DELTARAG_IMAGE_REPO } else { "ghcr.io/deltropy/deltarag-studio" }
+$officialImage = "ghcr.io/deltropy/deltarag-studio"
+$imageRepo = if ($env:DELTARAG_IMAGE_REPO) { $env:DELTARAG_IMAGE_REPO } else { $officialImage }
 $legacyRepo = "DeltaRAG-Studio/DeltaRAG"
 $legacyImage = "ghcr.io/$legacyRepo".ToLowerInvariant()
 if ($releaseRepo -eq $legacyRepo) { $releaseRepo = "Deltropy/DeltaRAG-Studio" }
-if ($imageRepo -eq $legacyImage) { $imageRepo = "ghcr.io/deltropy/deltarag-studio" }
+if ($imageRepo -eq $legacyImage) { $imageRepo = $officialImage }
 $doclingServeImage = "ghcr.io/docling-project/docling-serve:v1.41.0"
 $slug = ("$mode-" + ($DataDir -replace '^\./', '')).ToLowerInvariant() -replace '[^a-z0-9]+', '-' -replace '^-|-$', ''
 $taskName = "DeltaRAG-AutoUpdate-$slug"
@@ -143,7 +144,7 @@ if ($useDocling) {
   Remove-Item Env:DELTARAG_DOCLING_SERVE_URL -ErrorAction SilentlyContinue
   Remove-Item Env:DELTARAG_DOCLING_SERVE_IMAGE -ErrorAction SilentlyContinue
 }
-$recordedImage = if (Test-Path $imageState) { (Get-Content $imageState -Raw).Trim() }
+$recordedImage = if (Test-Path $imageState) { [IO.File]::ReadAllText($imageState).Trim() }
 if ($Demo -and ($Ollama -or $Vllm)) { throw "Demo mode uses mock models." }
 if ($Vllm -and $mode -eq "lite") { throw "-Vllm requires -Full or -LiteToFull." }
 if ($Vllm) { $backing += @("vllm-embedding", "vllm-reranker", "vllm-llm") }
@@ -208,13 +209,10 @@ function Test-ReleaseTagIsNewer([string]$Left, [string]$Right) {
 }
 
 function Get-CurrentDeployedVersion {
-  if (Test-Path $versionState) {
-    $v = (Get-Content $versionState -Raw).Trim()
-    if ($v -match '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$') { return $v }
-  }
-  if (Test-Path $imageState) {
-    $img = (Get-Content $imageState -Raw).Trim()
-    $img = $img -replace '-docling$', ''
+  $v = Get-RecordedVersion
+  if ($v) { return $v }
+  if ($recordedImage) {
+    $img = $recordedImage -replace '-docling$', ''
     if ($img -match ':(v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?)$') { return $Matches[1] }
   }
   try {
@@ -243,7 +241,7 @@ function Get-TickArgs {
 if ($Plan) {
   $services = @("app") + $backing
   if ($Proxy) { $services += $Proxy }
-  $plannedImage = if ($Upgrade) { "${imageRepo}:$Version" }
+  $plannedImage = if ($Upgrade) { "$(Get-ImageRepository $Version):$Version" }
     elseif ($recordedImage) { $recordedImage }
     else { "local build" }
   $plannedDocling = if ($useDocling) { $doclingServeImage } else { "" }
@@ -335,10 +333,11 @@ if ($AutoUpdateOnce) {
     Write-AutoLog "Holding at $cur; latest release $latest is not newer."
     exit 0
   }
+  $targetRepo = Get-ImageRepository $latest
   if (Test-Path $failedTags) {
     $legacyInstall = $recordedImage -like "$($legacyImage):*" -or $recordedImage -like "$legacyImage@*"
     $failureCount = @(Get-Content $failedTags | Where-Object {
-      $_ -eq "$latest $imageRepo" -or ($_ -eq $latest -and -not $legacyInstall)
+      $_ -eq "$latest $targetRepo" -or ($_ -eq $latest -and (-not $legacyInstall -or $targetRepo -eq $legacyImage))
     }).Count
   }
   if ($failureCount -ge 3) {
@@ -358,7 +357,7 @@ if ($LASTEXITCODE -ne 0) { throw "Cannot reach the Docker daemon. Start Docker D
 
 $env:DELTARAG_BUILD_TARGET = $buildTarget
 if ($Upgrade) {
-  $env:DELTARAG_IMAGE = "${imageRepo}:$Version"
+  $env:DELTARAG_IMAGE = "$(Get-ImageRepository $Version):$Version"
   $NoBuild = $true
 } elseif ($recordedImage) {
   $env:DELTARAG_IMAGE = $recordedImage
@@ -449,7 +448,7 @@ try {
   }
 } catch {
   if ($latest) {
-    Add-Content -Path $failedTags -Value "$latest $imageRepo"
+    Add-Content -Path $failedTags -Value "$latest $targetRepo"
     Write-AutoLog "Upgrade to $latest failed (attempt $($failureCount + 1)/3)."
   }
   throw

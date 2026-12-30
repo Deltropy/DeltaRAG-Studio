@@ -18,14 +18,14 @@ function Protect-DeployFile([string]$File) {
     $acl = Get-Acl -LiteralPath $File
     $acl.SetAccessRuleProtection($true, $false)
     foreach ($rule in @($acl.Access)) { $acl.RemoveAccessRuleAll($rule) }
-    if ((Get-Item -LiteralPath $File).PSIsContainer) {
+    if ((Get-Item -Force -LiteralPath $File).PSIsContainer) {
       $acl.SetAccessRule([Security.AccessControl.FileSystemAccessRule]::new($user, "FullControl", "ContainerInherit,ObjectInherit", "None", "Allow"))
     } else {
       $acl.SetAccessRule([Security.AccessControl.FileSystemAccessRule]::new($user, "FullControl", "Allow"))
     }
     Set-Acl -LiteralPath $File -AclObject $acl
   } else {
-    $modeBits = if ((Get-Item -LiteralPath $File).PSIsContainer) { "700" } else { "600" }
+    $modeBits = if ((Get-Item -Force -LiteralPath $File).PSIsContainer) { "700" } else { "600" }
     & chmod $modeBits $File
     if ($LASTEXITCODE -ne 0) { throw "Cannot protect $File." }
   }
@@ -169,16 +169,36 @@ function Restore-DeploymentBackup {
   Write-Host "Restored data from $Restore."
 }
 
+# Match deploy.sh: v0.3.9 and newer (including latest) use the current
+# namespace. A private registry serves all of its own tags.
+function Get-ImageRepository([string]$Tag) {
+  if ($imageRepo -eq $officialImage -and $Tag -match '^v0\.([0-2]\.[0-9]+|3\.[0-8])(-[A-Za-z0-9.-]+)?$') {
+    return $legacyImage
+  }
+  return $imageRepo
+}
+
+function Get-RecordedVersion {
+  if (Test-Path $versionState) {
+    $tag = [IO.File]::ReadAllText($versionState).Trim()
+    if ($tag -match '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$') { return $tag }
+  }
+}
+
 function Update-DeltaRagImage {
   $container = Invoke-Compose ps -a -q app
   $previous = $null
   if ($container) {
     $previous = docker inspect --format '{{.Image}}' $container
     if ($LASTEXITCODE -ne 0) { throw "Cannot identify the current app image." }
-  } elseif (Test-Path $imageState) {
-    $previous = (Get-Content $imageState -Raw).Trim()
-  } elseif (Test-Path $versionState) {
-    $previous = "ghcr.io/deltropy/deltarag-studio:$((Get-Content $versionState -Raw).Trim())"
+  } elseif ($recordedImage) {
+    $previous = $recordedImage
+  }
+  if (-not $previous) {
+    $previousTag = Get-RecordedVersion
+    if ($previousTag) {
+      $previous = "$(Get-ImageRepository $previousTag):$previousTag"
+    }
   }
   if ($container -or (Test-Path (Join-Path $dataDirAbs "deltarag.db")) -or
       ($postgres -and (Invoke-Compose ps -a -q paradedb))) {

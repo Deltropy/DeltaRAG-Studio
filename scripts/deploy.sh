@@ -55,7 +55,8 @@ RELEASE_API_URL="${DELTARAG_RELEASE_API_URL:-}"
 # release.yml publishes to ghcr.io/${{ github.repository }}; keep in sync with
 # the repository name (pyproject.toml Repository / RELEASE_REPO). A guard test
 # in tests/test_deploy_script.py fails when these drift apart.
-IMAGE_REPO="${DELTARAG_IMAGE_REPO:-ghcr.io/deltropy/deltarag-studio}"
+official_image="ghcr.io/deltropy/deltarag-studio"
+IMAGE_REPO="${DELTARAG_IMAGE_REPO:-$official_image}"
 # Older scheduler runners may export the previous official endpoints.
 legacy_repo="deltarag-studio/deltarag"
 legacy_image="ghcr.io/$legacy_repo"
@@ -65,7 +66,19 @@ fi
 if [ "$(printf '%s' "$RELEASE_API_URL" | tr '[:upper:]' '[:lower:]')" = "https://api.github.com/repos/$legacy_repo/releases/latest" ]; then
   RELEASE_API_URL="https://api.github.com/repos/Deltropy/DeltaRAG-Studio/releases/latest"
 fi
-if [ "$IMAGE_REPO" = "$legacy_image" ]; then IMAGE_REPO="ghcr.io/deltropy/deltarag-studio"; fi
+if [ "$IMAGE_REPO" = "$legacy_image" ]; then IMAGE_REPO="$official_image"; fi
+
+# v0.3.9 was the first release in the new GHCR namespace. Resolve each tag
+# independently: an upgrade and its rollback can use different repositories.
+image_repo_for_tag() {
+  if [ "$IMAGE_REPO" = "$official_image" ]; then
+    case "${1%%-*}" in
+      v0.[0-2].*|v0.3.[0-8]) printf '%s\n' "$legacy_image"; return ;;
+    esac
+  fi
+  printf '%s\n' "$IMAGE_REPO"
+}
+
 DOCLING_SERVE_IMAGE="ghcr.io/docling-project/docling-serve:v1.41.0"
 USE_DOCLING=0
 
@@ -331,14 +344,14 @@ BACKING_SERVICES="$SERVICES"
 if [ -n "$PROXY" ]; then SERVICES="$SERVICES $PROXY"; fi
 
 if [ "$UPGRADE" -eq 1 ]; then
-  DELTARAG_IMAGE="$IMAGE_REPO:$VERSION"
+  DELTARAG_IMAGE="$(image_repo_for_tag "$VERSION"):$VERSION"
   BUILD=0
 elif [ -s "$IMAGE_STATE" ]; then
   DELTARAG_IMAGE="$(cat "$IMAGE_STATE")"
   BUILD=0
 fi
 # Preserve holds without a source unless the recorded image is from the old registry.
-legacy_failure_source="$IMAGE_REPO"
+legacy_failure_source=""
 case "${DELTARAG_IMAGE:-}" in
   "$legacy_image":*|"$legacy_image"@*) legacy_failure_source="$legacy_image" ;;
 esac
@@ -781,7 +794,10 @@ auto_update_status() {
   echo "  Image source:    $IMAGE_REPO"
   echo "  Current version: $cur_ver"
   if [ -f "$FAILED_TAGS" ]; then
-    held=$(awk -v repo="$IMAGE_REPO" -v legacy="$legacy_failure_source" '($3 ? $3 : legacy) == repo && $2 >= 3 && !seen[$1]++ { printf "%s ", $1 }' "$FAILED_TAGS")
+    held=$(awk -v legacy="$legacy_failure_source" '$2 >= 3 { print $1, ($3 ? $3 : legacy) }' "$FAILED_TAGS" |
+      while read -r tag source; do
+        if [ -z "$source" ] || [ "$source" = "$(image_repo_for_tag "$tag")" ]; then printf '%s\n' "$tag"; fi
+      done | awk '!seen[$1]++ { printf "%s ", $1 }')
     if [ -n "$held" ]; then
       echo "  Held back:       ${held% } after three failed upgrades. Remove $FAILED_TAGS to retry."
     fi
@@ -896,7 +912,8 @@ auto_update_once() {
     exit 0
   fi
 
-  failures=$(awk -v tag="$latest_tag" -v repo="$IMAGE_REPO" -v legacy="$legacy_failure_source" '$1 == tag && ($3 ? $3 : legacy) == repo { count=$2 } END { print count+0 }' "$FAILED_TAGS" 2>/dev/null || true)
+  AUTO_REPO=$(image_repo_for_tag "$latest_tag")
+  failures=$(awk -v tag="$latest_tag" -v repo="$AUTO_REPO" -v legacy="${legacy_failure_source:-$AUTO_REPO}" '$1 == tag && ($3 ? $3 : legacy) == repo { count=$2 } END { print count+0 }' "$FAILED_TAGS" 2>/dev/null || true)
   if [ "${failures:-0}" -ge 3 ]; then
     autoupdate_log "Skipping $latest_tag after three failed upgrades."
     exit 0
@@ -906,7 +923,7 @@ auto_update_once() {
   autoupdate_log "New release detected: ${current_tag:-unknown} -> $latest_tag. Upgrading ($MODE)..."
   UPGRADE=1
   VERSION="$latest_tag"
-  DELTARAG_IMAGE="$IMAGE_REPO:$VERSION"
+  DELTARAG_IMAGE="$AUTO_REPO:$VERSION"
   BUILD=0
   export DELTARAG_IMAGE
   ACTION="up"
@@ -1110,9 +1127,13 @@ upgrade_stack() {
   if [ -n "$local_container" ]; then
     previous_image=$(docker inspect --format '{{.Image}}' "$local_container") || return 1
   elif [ -s "$IMAGE_STATE" ]; then
-    previous_image=$(cat "$IMAGE_STATE")
-  elif [ -s "$VERSION_STATE" ]; then
-    previous_image="$IMAGE_REPO:$(cat "$VERSION_STATE")"
+    previous_image=$(tr -d '\r\n' < "$IMAGE_STATE")
+  fi
+  if [ -z "$previous_image" ] && [ -s "$VERSION_STATE" ]; then
+    previous_tag=$(tr -d '\r\n' < "$VERSION_STATE")
+    if is_valid_release_tag "$previous_tag"; then
+      previous_image="$(image_repo_for_tag "$previous_tag"):$previous_tag"
+    fi
   fi
   if [ -n "$local_container" ] || [ -s "$DATA_DIR_ABS/deltarag.db" ] ||
      { uses_postgres && [ -n "$(compose ps -a -q paradedb)" ]; }; then
@@ -1206,7 +1227,7 @@ case "$ACTION" in
     if [ "$UPGRADE" -eq 1 ]; then
       if ! upgrade_stack; then
         if [ -n "$AUTO_TAG" ]; then
-          printf '%s %s %s\n' "$AUTO_TAG" "$((AUTO_FAILURES + 1))" "$IMAGE_REPO" >> "$FAILED_TAGS"
+          printf '%s %s %s\n' "$AUTO_TAG" "$((AUTO_FAILURES + 1))" "$AUTO_REPO" >> "$FAILED_TAGS"
           autoupdate_log "Upgrade to $AUTO_TAG failed (attempt $((AUTO_FAILURES + 1))/3)."
         fi
         exit 1

@@ -162,7 +162,11 @@ Studio 路由在 `frontend/src/App.tsx`：概览、知识库、文档、差异�
 | `docker-compose.yml` | 环境变量把端口固定为 8000 | `127.0.0.1:18080:8000` | PostgreSQL，不是这条命令里的 SQLite。数据卷默认 `./data:/app/data` |
 | `docker-compose.lite.yml` | 8000 | 见该文件 | 显式 `DELTARAG_SQLITE_PATH=/app/data/deltarag.db` |
 
-镜像仓库由 `release.yml` 发布为 `ghcr.io/${{ github.repository }}`，稳定版标签同时有 `latest`。当前仓库为 `Deltropy/DeltaRAG-Studio`，因此 v0.3.9 起的镜像发布在 `ghcr.io/deltropy/deltarag-studio`；v0.3.8 及更早版本仍保留在旧地址 `ghcr.io/deltarag-studio/deltarag`。`scripts/deploy.sh`（以及 PowerShell 脚本、`compose.ghcr.yml`）统一从新地址拉取，可用 `DELTARAG_IMAGE_REPO` 覆盖。Compose 默认镜像名是本地标签 `deltarag-full:local`，只有设置 `DELTARAG_IMAGE` 才指向 GHCR。
+`release.yml` 将官方镜像发布到 `ghcr.io/${{ github.repository }}`（小写）。仓库迁移没有复制历史标签，`scripts/deploy.sh` 和 `scripts/deploy.ps1` 对每个目标版本单独选源：
+
+- `v0.3.8` 及更早版本使用 `ghcr.io/deltarag-studio/deltarag`；`v0.3.9` 起和 `latest` 使用 `ghcr.io/deltropy/deltarag-studio`。预发布标签按基础版本选择，保留完整标签。旧调度器配置里的原官方地址也遵循此规则。
+- 使用私有镜像时，`DELTARAG_IMAGE_REPO` 指定的非官方仓库负责所有标签。拉取失败不会切换仓库。用 `sh scripts/deploy.sh --plan --upgrade --version v0.3.8` 或 `pwsh -File scripts/deploy.ps1 -Plan -Upgrade -Version v0.3.8` 可预览选源。直接使用 `compose.ghcr.yml` 时默认指向新库的 `latest`，历史版本需用 `DELTARAG_IMAGE` 指定完整镜像名和标签。
+- 升级失败时，优先恢复原容器的镜像 ID，其次使用 `.deployment-image` 保存的完整引用；只有缺少精确引用时才根据 `.deployment-version` 选择上一个版本的仓库。恢复使用 `--pull never`，必须保留本地旧镜像。重启旧镜像不等于回滚数据，降级前应确认数据兼容性和备份。
 
 Release 工作流构建多架构镜像和 GitHub Release 附件（wheel、sdist、Studio tar、compose tar、benchmark evidence）。它不发布到 PyPI。
 
