@@ -61,6 +61,16 @@ def check_tag(tag: str) -> str:
         raise ValueError("expected a stable vX.Y.Z tag")
     if project["name"] != "deltarag" or project["version"] != tag[1:]:
         raise ValueError("tag does not match deltarag pyproject.toml")
+    lock_path = ROOT / "uv.lock"
+    if lock_path.is_file():
+        lock = tomllib.loads(lock_path.read_text(encoding="utf-8"))
+        matched = [
+            pkg.get("version")
+            for pkg in lock.get("package", [])
+            if isinstance(pkg, dict) and pkg.get("name") == "deltarag"
+        ]
+        if matched != [tag[1:]]:
+            raise ValueError("uv.lock deltarag version does not match tag — run `uv lock`")
     return tag[1:]
 
 

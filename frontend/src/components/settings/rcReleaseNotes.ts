@@ -62,7 +62,7 @@ export const previousReleaseNotes = {
   },
 };
 
-const latest = { version: "v0.3.11", date: "2026-12-30", tag: "Current" };
+const latest = { version: "v0.3.12", date: "2026-12-30", tag: "Current" };
 
 export const rcReleaseNotes = {
   zh: {

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.12] - 2026-12-30
+
+### Fixed
+
+- Sync `uv.lock` with the package version so `publish-pypi.yml` (`uv sync --locked`) publishes `deltarag` cleanly to PyPI, and add an explicit `uv.lock` version consistency check to `scripts/check_pypi.py`.
+
 ## [0.3.11] - 2026-12-30
 
 ### Added
