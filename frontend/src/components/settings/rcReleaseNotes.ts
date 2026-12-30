@@ -70,7 +70,7 @@ export const rcReleaseNotes = {
     items: [
       "部署脚本按版本标签自动选择官方 GHCR 镜像源（`v0.3.8` 及以前走旧库，`v0.3.9` 起走新库），修复跨仓库升级失败后的回滚与重试计数。",
       "对齐 PyPI、GitHub Release 与 Docker 安装说明：发布包内 Compose 要求显式 `DELTARAG_IMAGE` 避免静默回退 `latest`，单容器示例默认仅绑定本机回环地址。",
-      "新增自动化品牌与仓库一致性检查，以及 Windows 降级凭据 `icacls` ACL 保护与 `windows-latest` CLI 冒烟验证。",
+      "全面升级 `deltarag` CLI：对齐表格与检索卡片输出、`NO_COLOR` 支持、拼写纠错、常用别名与短参数、多 Shell 自动补全，以及一键安装 Agent Skill 的 `deltarag skill` 命令；同时接入 Windows 凭据 ACL 保护与 `windows-latest` CI 冒烟。",
     ],
   },
   en: {
@@ -78,7 +78,7 @@ export const rcReleaseNotes = {
     items: [
       "Deployment scripts select the official GHCR namespace by tag (`v0.3.8` and earlier from the legacy path, `v0.3.9+` from the current path) and fix cross-registry rollback and retry accounting.",
       "PyPI, GitHub Release, and Docker install guides are aligned: release Compose bundles require `DELTARAG_IMAGE` instead of silently falling back to `latest`, and single-container examples bind to loopback.",
-      "Added automated brand and repository contract checks, Windows `icacls` ACL protection for fallback CLI credentials, and a `windows-latest` CLI smoke job.",
+      "Modernized the `deltarag` CLI with aligned tables and search cards, `NO_COLOR` support, typo suggestions, aliases, shell completions, `deltarag skill` for one-command Agent Skill installs, plus Windows `icacls` ACL protection and `windows-latest` CI smoke tests.",
     ],
   },
   ja: {
@@ -86,7 +86,7 @@ export const rcReleaseNotes = {
     items: [
       "デプロイスクリプトがバージョンタグに応じて公式 GHCR リポジトリを自動選択し（`v0.3.8` 以前は旧パス、`v0.3.9` 以降は新パス）、リポジトリ横断アップグレード失敗時のロールバックと再試行計測を修正しました。",
       "PyPI・GitHub Release・Docker の導入手順を統一しました。リリース用 Compose パッケージは `DELTARAG_IMAGE` を必須化して `latest` への暗黙フォールバックを防ぎ、単一コンテナ例はローカルループバックのみにバインドします。",
-      "ブランドおよびリポジトリ整合性の自動検査、Windows 環境でのフォールバック認証ファイル `icacls` ACL 保護、および `windows-latest` CLI スモークテストを追加しました。",
+      "`deltarag` CLI を刷新し、整形テーブル・検索カード・`NO_COLOR` 対応・タイポ提案・シェル補完・Agent Skill を導入できる `deltarag skill` コマンドを追加しました。Windows の `icacls` ACL 保護と `windows-latest` CI スモークテストにも対応しています。",
     ],
   },
 };
