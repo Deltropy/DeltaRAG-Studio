@@ -33,6 +33,23 @@
 }
 ```
 
+### 单集合文本路由的属性过滤（DR-MF-02）
+
+向 `POST /api/v1/collections/{name}/retrieve` 提交以下请求；使用 `POST /api/v1/tools/routed-search` 时，在正文中另加 `"collection": "集合名"`。后者是 HTTP 接口，不代表 MCP 工具已支持该参数。
+
+```json
+{
+  "query": "Orchid checkpoint",
+  "route_mode": "auto",
+  "metadata_filter": {"dept": {"eq": "A"}, "published_on": {"gte": "2024-01-01", "lt": "2025-01-01"}}
+}
+```
+
+- 属性条件与普通 `/search` 相同：字段间取交集，关键词用 `eq`、`in`，日期用 `gte`、`lt`。过滤依据是查询时点可见版本的属性，而非文档今天的属性。可传 `at_time` 和 `at_tx_time` 指定业务时间与记录时间。
+- 先按现有权限和集合校验文档选择器，再将文档范围和属性条件同时用于候选召回，最后截取前 K 项。缺少属性或交集为空时返回 200 和空的 `search.hits`，不会移除条件重试。属性不是权限边界。
+- 非空条件下，`auto` 保留 `requested_mode=auto`，返回 `selected_mode=corpus_hybrid` 和 `routing_reason=metadata_filter`。也可直接指定 `corpus_hybrid`。不会自动启用意图分路或大纲重排。省略条件、`null` 或 `{}` 沿用原路由。
+- 过滤时必须提供非空文本。非法谓词、树下钻、混合路由、章节定位、时间线或版本比较、显式意图分路、大纲重排、合并证据及未支持的参数（如多集合、附件、图像或多跳）返回 422。客户端应提示用户修改请求，而非自动取消过滤。
+
 ## 入库与维护
 
 **Exp 7 成本选择**。开启 `cost_aware_ingest` 后，同步和后台 PDF 更新都在页面指纹匹配、跨页表格完整性检查之后选择解析路径。回执的 `summary.page_plan` 记录预计耗时、匹配页、移位页和选择。比较式如下。

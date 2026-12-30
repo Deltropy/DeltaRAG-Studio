@@ -307,3 +307,235 @@ def test_demo_viewer_can_route_search(tmp_path):
             files={"file": ("try.txt", b"no writes")},
         )
         assert rejected.status_code == 403
+
+
+def test_filtered_route_request_contract(tmp_path):
+    payload = {"query": "Orchid", "metadata_filter": {"dept": {"eq": "A"}}}
+    request = RoutedSearchRequest.model_validate(payload).model_copy()
+    assert request.model_dump(exclude_unset=True) == payload
+    schema = create_app(_make_service(tmp_path)).openapi()
+    for route in ("/api/v1/collections/{name}/retrieve", "/api/v1/tools/routed-search"):
+        content = schema["paths"][route]["post"]["requestBody"]["content"]
+        name = content["application/json"]["schema"]["$ref"].split("/")[-1]
+        model = schema["components"]["schemas"][name]
+        assert "metadata_filter" in model["properties"]
+        assert "metadata_filter" not in model.get("required", [])
+
+
+async def test_filtered_route_scope_before_candidate_limits(storage_service):
+    """Both the version predicate and explicit scope must precede channel top-k."""
+    svc = storage_service
+    target = await svc.upsert_text(
+        collection_name="default",
+        external_id="target.md",
+        text_content="Background ORCHID_LIMIT notes",
+        metadata={"dept": "A", "region": "west"},
+    )
+    for i in range(101):
+        await svc.upsert_text(
+            collection_name="default",
+            external_id=f"noise-{i}.md",
+            text_content="ORCHID_LIMIT",
+            metadata={"dept": "B", "region": "west"},
+        )
+
+    async def first(**kwargs):
+        request = RoutedSearchRequest(
+            query="ORCHID_LIMIT",
+            top_k=1,
+            latency_mode="fast",
+            fusion_mode="rrf",
+            tree_boost_enabled=False,
+            **kwargs,
+        )
+        result = await svc.routed_search(collection_name="default", request=request)
+        return [hit.chunk.external_id for hit in result.search.hits]
+
+    assert (await first())[0] != "target.md"
+    assert await first(metadata_filter={"dept": {"eq": "A"}}) == ["target.md"]
+    scoped = {"region": {"eq": "west"}}
+    assert await first(metadata_filter=scoped, lineage_ids=[target.lineage_id]) == ["target.md"]
+    assert await first(metadata_filter=scoped, external_id="target.md") == ["target.md"]
+    assert await first(metadata_filter={"dept": {"eq": "B"}}, lineage_id=target.lineage_id) == []
+
+
+async def test_filtered_route_uses_attributes_at_both_clocks(storage_service):
+    svc = storage_service
+    valid = datetime(2024, 1, 1, tzinfo=UTC)
+    first = await seed(svc, valid_from=valid, metadata={"dept": "A", "date": "2024-01-01"})
+    correction = await seed(svc, valid_from=valid, metadata={"dept": "B", "date": "2024-07-01"})
+    assert correction.summary.reused > 0
+    for revision, dept in [(first, "A"), (correction, "B")]:
+        for value in ("A", "B"):
+            result = await svc.routed_search(
+                collection_name="default",
+                request=RoutedSearchRequest(
+                    query="Orchid",
+                    route_mode="corpus_hybrid",
+                    lineage_id=first.lineage_id,
+                    temporal_mode="point_in_time",
+                    at_time=valid,
+                    at_tx_time=revision.committed_at,
+                    metadata_filter={
+                        "dept": {"in": [value, "other"]},
+                        "date": {"gte": "2024-01-01", "lt": "2025-01-01"},
+                    },
+                ),
+            )
+            assert result.search.temporal_mode == "point_in_time"
+            versions = {hit.chunk.version for hit in result.search.hits}
+            assert versions == ({revision.version} if value == dept else set())
+            assert not result.drilldown
+    boundary = await svc.routed_search(
+        collection_name="default",
+        request=RoutedSearchRequest(
+            query="Orchid",
+            at_time=valid,
+            at_tx_time=correction.committed_at,
+            metadata_filter={"date": {"lt": "2024-07-01"}},
+        ),
+    )
+    assert not boundary.search.hits
+
+
+async def test_filtered_route_never_expands_and_empty_filter_preserves_auto(tmp_path, monkeypatch):
+    svc = _make_service(tmp_path)
+    svc.cfg.lab.intent_routing_default = True
+    await svc.start()
+    try:
+        doc = await seed(svc, metadata={"dept": "A"})
+        body = {"query": "Section 1 Access", "lineage_id": doc.lineage_id}
+
+        async def run(**options):
+            return await svc.routed_search(
+                collection_name="default",
+                request=RoutedSearchRequest(**body, **options),
+            )
+
+        for omitted in ({}, {"metadata_filter": None}, {"metadata_filter": {}}):
+            assert (await run(**omitted)).selected_mode == "tree_drilldown"
+
+        def forbidden(*args, **kwargs):
+            pytest.fail("filtered routes must not enter structural expansion")
+
+        monkeypatch.setattr("deltarag.engine.routed_retrieval._one_outline", forbidden)
+        monkeypatch.setattr("deltarag.engine.service.auto_outline", forbidden)
+        result = await run(metadata_filter={"dept": {"eq": "A"}})
+        assert (result.requested_mode, result.selected_mode, result.routing_reason) == (
+            "auto",
+            "corpus_hybrid",
+            "metadata_filter",
+        )
+        assert result.search.hits and not result.drilldown and not result.outline_rerank
+        monkeypatch.setattr(svc.embedder, "embed_query", forbidden)
+        with pytest.raises(ValueError, match="metadata_filter"):
+            await svc.routed_search(
+                collection_name="default",
+                image_bytes=b"image",
+                request=RoutedSearchRequest(**body, metadata_filter={"dept": {"eq": "A"}}),
+            )
+    finally:
+        await svc.stop()
+
+
+async def test_filtered_route_rest_parity_and_refusals(tmp_path):
+    svc = _make_service(tmp_path)
+    await svc.start()
+    try:
+        doc = await seed(svc, metadata={"dept": "A"})
+        other = await seed(svc, external_id="other.md", marker="other", metadata={"dept": "B"})
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_app(svc)),
+            base_url="http://test",
+        ) as client:
+            await _register_admin(client)
+            _, key = await svc.create_api_key(
+                tenant_id="default",
+                created_by="",
+                name="read",
+                scopes=["search:read"],
+            )
+            route = "/api/v1/collections/default/retrieve"
+            tool = "/api/v1/tools/routed-search"
+            for endpoint in (route, tool):
+                body = {"query": "orchid checkpoint", "tree_boost_enabled": False, "top_k": 30}
+                headers = {}
+                if endpoint == tool:
+                    body["collection"] = "default"
+                    headers = {"Authorization": f"Bearer {key}"}
+                for mode in ("auto", "corpus_hybrid"):
+                    for filt, expected in [
+                        (None, {"guide.md", "other.md"}),
+                        ({"dept": {"eq": "A"}}, {"guide.md"}),
+                        ({"dept": {"eq": "Z"}}, set()),
+                        ({"absent": {"eq": "A"}}, set()),
+                        ({"dept": {"contains": "A"}}, None),
+                    ]:
+                        payload = {**body, "route_mode": mode}
+                        if filt is not None:
+                            payload["metadata_filter"] = filt
+                        res = await client.post(endpoint, json=payload, headers=headers)
+                        if expected is None:
+                            assert res.status_code == 422
+                            continue
+                        assert res.status_code == 200, res.text
+                        hits = res.json()["search"]["hits"]
+                        assert {h["chunk"]["external_id"] for h in hits} == expected
+
+                scoped = {
+                    **body,
+                    "lineage_id": doc.lineage_id,
+                    "metadata_filter": {"dept": {"eq": "A"}},
+                }
+                multi = await client.post(
+                    endpoint,
+                    json={
+                        **body,
+                        "lineage_ids": [doc.lineage_id, other.lineage_id],
+                        "metadata_filter": {"dept": {"eq": "B"}},
+                    },
+                    headers=headers,
+                )
+                assert multi.status_code == 200
+                assert {h["chunk"]["lineage_id"] for h in multi.json()["search"]["hits"]} == {
+                    other.lineage_id
+                }
+                for option in (
+                    {"query": " "},
+                    {"route_mode": "tree_drilldown"},
+                    {"route_mode": "blended"},
+                    {"section_path": "1 Access"},
+                    {"temporal_mode": "timeline_diff"},
+                    {"version_a": 1},
+                    {"version_b": 1},
+                    {"intent_routing": True},
+                    {"outline_rerank": True},
+                    {"merge_evidence": True},
+                    {"attachments": ["x"]},
+                    {"collections": ["default", "other"]},
+                    {"structural_hop": True},
+                    {"image_base64": "AA=="},
+                ):
+                    rejected = await client.post(
+                        endpoint, json={**scoped, **option}, headers=headers
+                    )
+                    assert rejected.status_code == 422, (option, rejected.text)
+                    assert "metadata_filter" in rejected.text
+                unknown = await client.post(
+                    endpoint,
+                    json={**scoped, "lineage_id": "invalid"},
+                    headers=headers,
+                )
+                assert unknown.status_code == 404
+            _, docs_key = await svc.create_api_key(
+                tenant_id="default",
+                created_by="",
+                name="docs",
+                scopes=["docs:read"],
+            )
+            denied = await client.post(
+                tool, json=scoped, headers={"Authorization": f"Bearer {docs_key}"}
+            )
+            assert denied.status_code == 403
+    finally:
+        await svc.stop()

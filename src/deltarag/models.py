@@ -550,6 +550,7 @@ class SearchResponse(BaseModel):
 
 class RoutedSearchRequest(BaseModel):
     query: str = ""
+    metadata_filter: dict[str, Any] | None = None
     route_mode: RetrievalRouteMode = "auto"
     intent_routing: bool = False
     outline_rerank: bool = False
@@ -569,6 +570,19 @@ class RoutedSearchRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=30)
     max_drilldown_sections: int = Field(default=2, ge=1, le=10)
     max_section_chunks: int = Field(default=12, ge=1, le=50)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _filtered_options(cls, data: Any) -> Any:
+        # Do not silently discard unsupported selectors (collections, attachments, etc.)
+        # on a filtered request. Keep existing clients' unfiltered requests unchanged.
+        if (
+            isinstance(data, dict)
+            and data.get("metadata_filter")
+            and data.keys() - cls.model_fields.keys()
+        ):
+            raise ValueError("Unsupported request fields with metadata_filter.")
+        return data
 
 
 class TreeDrilldownSection(BaseModel):
