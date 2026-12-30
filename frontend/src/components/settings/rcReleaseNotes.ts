@@ -62,31 +62,31 @@ export const previousReleaseNotes = {
   },
 };
 
-const latest = { version: "v0.3.10", date: "2026-12-24", tag: "Current" };
+const latest = { version: "v0.3.11", date: "2026-12-30", tag: "Current" };
 
 export const rcReleaseNotes = {
   zh: {
     ...latest,
     items: [
-      "本地 BM25 对同分结果优先展示章节路径或正文中包含完整查询的片段，保留大小写和标点。例如，搜索 `AB-12` 时，同分的 `AB/12` 会排在后面。无需重建索引。",
-      "在概览页筛选最近 100 条更新，直接预览历史正文。阅读器、版本对比和目录之间的链接会保留版本，刷新或后退后仍能查看原来的修订。",
-      "恢复 DeltaRAG Studio 名称，更新概览页棱镜动画。请求失败时可重试，只读用户不会看到导入和优化操作。",
+      "部署脚本按版本标签自动选择官方 GHCR 镜像源（`v0.3.8` 及以前走旧库，`v0.3.9` 起走新库），修复跨仓库升级失败后的回滚与重试计数。",
+      "对齐 PyPI、GitHub Release 与 Docker 安装说明：发布包内 Compose 要求显式 `DELTARAG_IMAGE` 避免静默回退 `latest`，单容器示例默认仅绑定本机回环地址。",
+      "新增自动化品牌与仓库一致性检查，以及 Windows 降级凭据 `icacls` ACL 保护与 `windows-latest` CLI 冒烟验证。",
     ],
   },
   en: {
     ...latest,
     items: [
-      "Local BM25 breaks score ties in favor of a literal query in the section path or body, preserving case and punctuation. For example, `AB-12` ranks ahead of an equally scored `AB/12` when you search for `AB-12`. No reindexing is required.",
-      "Filter the latest 100 updates and preview older text from Overview. Links between the reader, version diff and outline keep your revision across refresh and back navigation.",
-      "The DeltaRAG Studio name is restored. Overview has a new prism animation, retries for failed requests and read-only views that hide import and optimization actions.",
+      "Deployment scripts select the official GHCR namespace by tag (`v0.3.8` and earlier from the legacy path, `v0.3.9+` from the current path) and fix cross-registry rollback and retry accounting.",
+      "PyPI, GitHub Release, and Docker install guides are aligned: release Compose bundles require `DELTARAG_IMAGE` instead of silently falling back to `latest`, and single-container examples bind to loopback.",
+      "Added automated brand and repository contract checks, Windows `icacls` ACL protection for fallback CLI credentials, and a `windows-latest` CLI smoke job.",
     ],
   },
   ja: {
     ...latest,
     items: [
-      "ローカル BM25 では同点の場合、節のパスまたは本文に検索語がそのまま含まれる結果を優先します。大文字と小文字、記号を区別し、`AB-12` の検索では同点の `AB/12` より `AB-12` が先に表示されます。再索引は不要です。",
-      "概要で直近 100 件の更新を絞り込み、過去の本文を確認できます。閲覧、版の比較、目次の間を移動しても、再読み込みや戻る操作をしても選択した版が保持されます。",
-      "名称を DeltaRAG Studio に戻し、概要のプリズムアニメーションを更新しました。失敗したリクエストは再試行でき、読み取り専用の利用者にはインポートと最適化の操作が表示されません。",
+      "デプロイスクリプトがバージョンタグに応じて公式 GHCR リポジトリを自動選択し（`v0.3.8` 以前は旧パス、`v0.3.9` 以降は新パス）、リポジトリ横断アップグレード失敗時のロールバックと再試行計測を修正しました。",
+      "PyPI・GitHub Release・Docker の導入手順を統一しました。リリース用 Compose パッケージは `DELTARAG_IMAGE` を必須化して `latest` への暗黙フォールバックを防ぎ、単一コンテナ例はローカルループバックのみにバインドします。",
+      "ブランドおよびリポジトリ整合性の自動検査、Windows 環境でのフォールバック認証ファイル `icacls` ACL 保護、および `windows-latest` CLI スモークテストを追加しました。",
     ],
   },
 };
