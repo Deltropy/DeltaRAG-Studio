@@ -82,6 +82,8 @@ class FieldConstraint:
 @dataclass(frozen=True)
 class MetadataFilter:
     fields: tuple[FieldConstraint, ...]
+    # Internal, collection-validated route scope. Never a user-supplied attribute.
+    lineage_ids: tuple[str, ...] | None = None
 
 
 def parse_filter(raw: dict | None) -> MetadataFilter | None:
@@ -126,6 +128,12 @@ def exists_clause(filt: MetadataFilter, alias: str, placeholder: str) -> tuple[s
     """SQL that keeps only chunks whose own version carries every constraint."""
     clauses: list[str] = []
     params: list[str] = []
+    if filt.lineage_ids is not None:
+        if not filt.lineage_ids:
+            return "AND 1 = 0", []
+        marks = ", ".join([placeholder] * len(filt.lineage_ids))
+        clauses.append(f"AND {alias}.lineage_id IN ({marks})")
+        params.extend(filt.lineage_ids)
     for field in filt.fields:
         checks = [f"a.attr_key = {placeholder}"]
         params.append(field.key)

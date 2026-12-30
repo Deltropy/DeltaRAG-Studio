@@ -2925,7 +2925,11 @@ class DeltaRAGService:
         col = await self.storage.get_collection(collection_name)
         if col is None:
             raise KeyError(f"Collection '{collection_name}' not found.")
-        if "intent_routing" not in request.model_fields_set and self.cfg.lab.intent_routing_default:
+        if (
+            not request.metadata_filter
+            and "intent_routing" not in request.model_fields_set
+            and self.cfg.lab.intent_routing_default
+        ):
             request = request.model_copy(update={"intent_routing": True})
         if "historical_tree_boost" not in request.model_fields_set:
             request = request.model_copy(
@@ -2942,7 +2946,8 @@ class DeltaRAGService:
                 image_bytes=image_bytes,
             )
             if request.outline_rerank or (
-                not image_bytes
+                not request.metadata_filter
+                and not image_bytes
                 and "outline_rerank" not in request.model_fields_set
                 and auto_outline(self.cfg.lab, request, result)
             ):

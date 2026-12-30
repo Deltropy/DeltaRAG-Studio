@@ -7,6 +7,7 @@ import re
 import time
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from deltarag.engine.change_retrieval import rank_section_changes, section_chang
 from deltarag.engine.historical_refs import historical_cross_refs, snapshot_title
 from deltarag.engine.retrieval import TemporalRetrievalEngine
 from deltarag.engine.toc_semantics import score_toc_soft_scoping
+from deltarag.metadata_filter import parse_filter
 from deltarag.models import (
     ChunkRecord,
     CollectionInfo,
@@ -223,6 +225,32 @@ async def routed_search(
     check_query(req.query)
     start = time.perf_counter()
     ids, single = await _scope(storage, col, req)
+    metadata_filter = parse_filter(req.metadata_filter)
+    mode = req.route_mode
+    reason = "explicit_mode"
+    if metadata_filter is not None:
+        # Validate before version comparison, outline lookup, or query embedding.
+        if (
+            mode not in ("auto", "corpus_hybrid")
+            or not req.query.strip()
+            or image_bytes is not None
+            or req.temporal_mode == "timeline_diff"
+            or req.version_a is not None
+            or req.version_b is not None
+            or req.section_path.strip()
+            or req.intent_routing
+            or req.outline_rerank
+            or getattr(req, "merge_evidence", False)
+        ):
+            raise ValueError(
+                "metadata_filter requires single-collection text search in auto or "
+                "corpus_hybrid mode without structural routing, comparison or evidence merging."
+            )
+        # Post-filtering a collection-wide top-k can lose every selected document.
+        if ids:
+            metadata_filter = replace(metadata_filter, lineage_ids=tuple(ids))
+        if mode == "auto":
+            mode, reason = "corpus_hybrid", "metadata_filter"
     now = datetime.now(UTC)
     valid, tx = ensure_utc(req.at_time or now), ensure_utc(req.at_tx_time or now)
     historical = req.temporal_mode == "point_in_time" or req.at_time is not None or req.at_tx_time is not None
@@ -278,12 +306,10 @@ async def routed_search(
             latency_ms=round((time.perf_counter() - start) * 1000, 2),
         )
     signal = _STRUCTURAL.search(req.query)
-    mode = req.route_mode
     outline, chunks = (None, [])
     if single and mode != "corpus_hybrid":
         outline, chunks = await _one_outline(storage, single, valid, tx)
     node_count = sum(1 for _ in _nodes(outline[3])) if outline else 0
-    reason = "explicit_mode"
     intent = None
     intent_path = ""
     if mode == "auto":
@@ -318,6 +344,7 @@ async def routed_search(
             latency_mode=req.latency_mode, fusion_mode=req.fusion_mode or default_fusion,
             top_k=req.top_k, lineage_ids=ids or None, tree_boost_enabled=req.tree_boost_enabled and intent is None,
             historical_tree_boost=req.historical_tree_boost and intent is None,
+            metadata_filter=metadata_filter,
         )
         search_ms = (time.perf_counter() - stage) * 1000
     scoped = [outline] if outline else []
