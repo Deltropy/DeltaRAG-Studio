@@ -170,7 +170,9 @@ pip install deltarag
 deltarag
 ```
 
-This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists. The same wheel is also attached to the [v0.3.10 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10).
+This listens on `http://127.0.0.1:8000` and stores SQLite data in `~/.deltarag`. A `deltarag.yaml` in the working directory, or any `DELTARAG_*` variable you already set, keeps its own storage and port. The command serves Studio when the package contains the built interface, or when `frontend/dist` exists.
+
+The quick starts use unpinned versions. To match a stable [GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases), run `python -m pip install "deltarag==X.Y.Z"` after publication on PyPI or download its wheel. For Docker, use `ghcr.io/deltropy/deltarag-studio:vX.Y.Z` and keep the Compose archive’s `.env`. Shell variables override it.
 
 ### Use the command line
 
@@ -219,10 +221,10 @@ deltarag logout
 No repository checkout is required. Docker keeps the SQLite database and attachments in the `deltarag_data` volume. Published host ports use a conflict-free `+10000` range by default (`18080` Studio, `15432` ParadeDB, `16333`/`16334` Qdrant, `16379` Redis, `19000`/`19001` RustFS, `18001`–`18003` vLLM, `21434` Ollama).
 
 ```sh
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
+docker run -d --name deltarag -p 127.0.0.1:18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 ```
 
-Open `http://localhost:18080`. Get the first administrator's setup token with `docker exec deltarag cat /app/data/.bootstrap-token`. Add `127.0.0.1:` before the port mapping to restrict this HTTP quickstart to your machine. Two multi-version examples are ready offline. The four compact BEIR/HotpotQA packs download from the matching GitHub tag on first import and are cached in the data directory.
+Open `http://127.0.0.1:18080`. Get the first administrator's setup token with `docker exec deltarag cat /app/data/.bootstrap-token`. This HTTP quick start binds only to the local machine. Two multi-version examples are ready offline. The four compact BEIR/HotpotQA packs download from the matching GitHub tag on first import and are cached in the data directory.
 
 ### Example data and research in Studio
 
@@ -365,7 +367,7 @@ from GitHub Releases and extract it into a deployment directory. The included
 From that directory, start the published release with:
 
 ```bash
-DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose --env-file .env -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
 ```
 
 First-time package publication may need its GHCR visibility set to public in the repository

@@ -145,7 +145,9 @@ pip install deltarag
 deltarag
 ```
 
-Escucha en `http://127.0.0.1:8000` y guarda SQLite en `~/.deltarag`. Si el directorio de trabajo ya tiene `deltarag.yaml`, o si ya definiste variables `DELTARAG_*`, se conservan ese almacenamiento y ese puerto. Studio se sirve cuando el paquete incluye la interfaz construida, o cuando existe `frontend/dist`. La misma wheel está en la [versión de GitHub v0.3.10](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10).
+Escucha en `http://127.0.0.1:8000` y guarda SQLite en `~/.deltarag`. Si el directorio de trabajo ya tiene `deltarag.yaml`, o si ya definiste variables `DELTARAG_*`, se conservan ese almacenamiento y ese puerto. Studio se sirve cuando el paquete incluye la interfaz construida, o cuando existe `frontend/dist`.
+
+El inicio rápido no fija la versión. Para usar una [versión estable de GitHub](https://github.com/Deltropy/DeltaRAG-Studio/releases), ejecuta `python -m pip install "deltarag==X.Y.Z"` tras su publicación en PyPI o descarga el wheel correspondiente. En Docker usa `ghcr.io/deltropy/deltarag-studio:vX.Y.Z` y conserva el archivo `.env` de Compose. Las variables del shell tienen prioridad.
 
 ### Línea de comandos
 
@@ -198,7 +200,7 @@ En Linux, instala Docker Engine y el complemento de Docker Compose, y ejecuta el
 **Inicio sin clonar (Docker)**
 
 ```sh
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
+docker run -d --name deltarag -p 127.0.0.1:18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 ```
 
 **Asistente interactivo / Compose (Linux, macOS, WSL)**
@@ -288,7 +290,7 @@ Abre `http://127.0.0.1:18080`. Introduce el token al crear el primer administrad
 Para una versión publicada, extrae `deltarag-compose-vX.Y.Z.tar.gz` y ejecuta:
 
 ```bash
-DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose --env-file .env -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
 ```
 
 Puesta en marcha interactiva:

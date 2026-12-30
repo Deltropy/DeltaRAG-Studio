@@ -144,7 +144,9 @@ pip install deltarag
 deltarag
 ```
 
-預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。同一個 wheel 也附在 [v0.3.10 GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases/tag/v0.3.10)。
+預設監聽 `http://127.0.0.1:8000`，SQLite 放在 `~/.deltarag`。工作目錄已有 `deltarag.yaml`，或環境裡已設定 `DELTARAG_*` 時，沿用原本的儲存與連接埠。套件內含建置好的介面，或目前目錄有 `frontend/dist` 時，會一併提供 Studio。
+
+快速安裝不鎖定版本。如需對應特定正式版 [GitHub Release](https://github.com/Deltropy/DeltaRAG-Studio/releases)，請在 PyPI 上架後執行 `python -m pip install "deltarag==X.Y.Z"`，或下載該版的 wheel。Docker 請使用 `ghcr.io/deltropy/deltarag-studio:vX.Y.Z`；保留 Compose 套件的 `.env`，終端機環境變數優先。
 
 ### 使用命令列
 
@@ -198,7 +200,7 @@ deltarag logout
 
 ```sh
 # 零克隆單一指令啟動（無需下載原始碼，預設對映至非衝突連接埠 18080）
-docker run -d --name deltarag -p 18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
+docker run -d --name deltarag -p 127.0.0.1:18080:8080 -v deltarag_data:/app/data ghcr.io/deltropy/deltarag-studio:latest
 
 # 或於倉庫根目錄啟動互動式部署精靈
 sh scripts/deploy.sh --wizard
@@ -289,7 +291,7 @@ docker compose up -d --build --wait
 已發布版本可下載 `deltarag-compose-vX.Y.Z.tar.gz` 後啟動：
 
 ```bash
-DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
+DELTARAG_BOOTSTRAP_TOKEN='<your-first-admin-token>' docker compose --env-file .env -f docker-compose.yml -f compose.ghcr.yml up -d --wait --pull always
 ```
 
 或使用初始化程式：
