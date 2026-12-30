@@ -7,8 +7,10 @@ The system keychain is preferred. When it is unavailable, the key is written to
 from __future__ import annotations
 
 import contextlib
+import csv
 import json
 import os
+import subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -59,11 +61,70 @@ def _read_file() -> dict:
     return raw if isinstance(raw, dict) else {}
 
 
+_WINDOWS_BROAD_PRINCIPALS = (
+    "everyone:",
+    "builtin\\users:",
+    "nt authority\\authenticated users:",
+    "*s-1-1-0:",
+    "*s-1-5-11:",
+    "*s-1-5-32-545:",
+)
+
+
+def _windows_current_user_sid() -> str | None:
+    try:
+        proc = subprocess.run(
+            ["whoami", "/user", "/fo", "csv", "/nh"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    for row in csv.reader(proc.stdout.splitlines()):
+        if len(row) >= 2 and row[1].strip().startswith("S-1-"):
+            return row[1].strip()
+    return None
+
+
+def _protect_windows_file(path: Path) -> bool:
+    sid = _windows_current_user_sid()
+    principal = f"*{sid}" if sid else os.environ.get("USERNAME", "")
+    if not principal:
+        return False
+    try:
+        subprocess.run(
+            ["icacls", str(path), "/inheritance:r", "/grant:r", f"{principal}:(F)"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return True
+
+
+def _icacls_has_broad_access(output: str) -> bool:
+    for line in output.splitlines():
+        lowered = line.strip().lower()
+        if any(marker in lowered for marker in _WINDOWS_BROAD_PRINCIPALS):
+            return True
+    return False
+
+
 def _write_file(data: dict) -> None:
     path = credential_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".json.tmp")
     blob = (json.dumps(data) + "\n").encode("utf-8")
+    if os.name == "nt":
+        temporary.write_bytes(blob)
+        _protect_windows_file(temporary)
+        os.replace(temporary, path)
+        _protect_windows_file(path)
+        return
     descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
         os.write(descriptor, blob)
@@ -83,10 +144,32 @@ def keychain_available() -> bool:
 
 
 def credential_file_mode() -> int | None:
+    if os.name == "nt":
+        return None
     path = credential_path()
     if not path.is_file():
         return None
     return path.stat().st_mode & 0o777
+
+
+def credential_file_has_broad_access() -> bool:
+    path = credential_path()
+    if not path.is_file():
+        return False
+    if os.name == "nt":
+        try:
+            proc = subprocess.run(
+                ["icacls", str(path)],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return _icacls_has_broad_access(proc.stdout)
+    mode = credential_file_mode()
+    return mode is not None and bool(mode & 0o077)
 
 
 def load_key(host: str) -> str:

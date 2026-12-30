@@ -357,15 +357,18 @@ def _doctor(name: str, record: dict) -> dict[str, Any]:
 
 
 def _credential_warnings() -> list[str]:
-    from deltarag.cli.credentials import credential_file_mode, keychain_available, using_file_store
+    from deltarag.cli.credentials import (
+        credential_file_has_broad_access,
+        keychain_available,
+        using_file_store,
+    )
 
     warnings: list[str] = []
     if using_file_store() and not keychain_available():
         warnings.append("API keys are stored in a local file because the system keychain is unavailable.")
     elif using_file_store():
         warnings.append("A local credential file is present. The system keychain is checked first.")
-    mode = credential_file_mode()
-    if mode is not None and mode & 0o077:
+    if credential_file_has_broad_access():
         warnings.append("The credential file is readable by users other than the owner.")
     return warnings
 

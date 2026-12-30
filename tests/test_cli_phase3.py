@@ -200,7 +200,10 @@ def test_bound_path_rejects_a_symlink(tmp_path):
     real = tmp_path / "outside.md"
     real.write_text("outside", encoding="utf-8")
     link = vault / "note.md"
-    link.symlink_to(real)
+    try:
+        link.symlink_to(real)
+    except OSError as exc:
+        pytest.skip(f"symlink creation unavailable: {exc}")
     _bind(cfg, vault, "note.md", 1, "lineage")
     with pytest.raises(ValueError, match="symbolic link"):
         bound_target(cfg, "notes", "note.md")

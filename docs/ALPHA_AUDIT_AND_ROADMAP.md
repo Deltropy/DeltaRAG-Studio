@@ -170,6 +170,8 @@ uv run python benchmarks/run_async_ingest.py --repeat 5 --output benchmarks/runs
 - [x] 本地模式：目录同步、版本化检索、本地 Studio、本地 MCP，不要求账号、Git 或 Docker。
 - [x] 远程模式：浏览器授权码登录自托管或官方实例，CLI 管理远程知识库；登录不改变本地默认目标。`login --device` 在 v0.3.7 提供。
 - [x] 科研入口：`deltarag eval` 在进程内调用同一引擎，并分开记录本地与远程版本。评估目录不能是用户的 DeltaRAG 主目录。
+- [x] Windows 凭据 ACL 保护、`.exe` 入口冒烟与 `windows-latest` CI 作业（`v0.3.11` 接入 `.github/workflows/ci.yml`）。
+- [x] 成本边界扫描（`change_fraction × layout_drift`，见 [COST_BOUNDARY_2026-12-30.md](COST_BOUNDARY_2026-12-30.md)）与正式基线对照（`naive_full_rebuild` / `hash_fixed_window` / `fastcdc_hash_only` / `deltarag_incremental`，见 [FORMAL_BASELINES_2026-12-30.md](FORMAL_BASELINES_2026-12-30.md)）均已落地离线复现脚本、证据 JSON 与回归测试。
 
 该包之外的新产品面仍不打开：新连接器、设计文档以外的认证方式、更多部署目标，以及无法对应到上面研究里程碑的检索功能。
 

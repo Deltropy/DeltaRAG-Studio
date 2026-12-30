@@ -84,7 +84,7 @@ def serve_process(
         print(f"DeltaRAG Studio {url}")
         if studio is None:
             print("Studio assets were not found. The API is available; build frontend/dist to serve the interface.")
-        elif not no_browser:
+        elif not no_browser and os.environ.get("DELTARAG_NO_BROWSER", "").strip().lower() not in {"1", "true", "yes"}:
             threading.Timer(0.8, lambda: webbrowser.open(url)).start()
         uvicorn.run(
             create_app(config=cfg),

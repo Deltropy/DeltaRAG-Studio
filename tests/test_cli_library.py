@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import sqlite3
 
+import pytest
+
 from deltarag.cli.main import main
 from deltarag.storage.migrations import LATEST_SCHEMA_VERSION
 
@@ -123,7 +125,10 @@ def test_symlink_outside_the_directory_is_rejected(tmp_path, monkeypatch, capsys
     (vault / "note.md").write_text("inside\n", encoding="utf-8")
     outside = tmp_path / "secret.md"
     outside.write_text("outside\n", encoding="utf-8")
-    (vault / "linked.md").symlink_to(outside)
+    try:
+        (vault / "linked.md").symlink_to(outside)
+    except OSError as exc:
+        pytest.skip(f"symlink creation unavailable: {exc}")
     assert main(["kb", "create", "notes"]) == 0
     capsys.readouterr()
     assert main(["sync", str(vault), "--kb", "notes"]) == 1

@@ -13,7 +13,15 @@ import urllib.request
 from pathlib import Path
 
 
-def smoke(version: str) -> None:
+def _script_path(scripts: Path, name: str) -> Path:
+    if os.name == "nt":
+        exe = scripts / f"{name}.exe"
+        if exe.is_file():
+            return exe
+    return scripts / name
+
+
+def smoke(version: str, *, require_studio: bool = True) -> None:
     import deltarag
 
     if not Path(deltarag.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()):
@@ -28,7 +36,7 @@ def smoke(version: str) -> None:
     scripts = Path(sys.executable).parent
     for name in ("deltarag", "deltarag-setup", "deltarag-mcp"):
         subprocess.run(
-            [scripts / name, "--help"], check=True, timeout=45, stdout=subprocess.DEVNULL
+            [_script_path(scripts, name), "--help"], check=True, timeout=45, stdout=subprocess.DEVNULL
         )
 
     # Also exercise the bare command: it starts Studio rather than printing help.
@@ -37,11 +45,12 @@ def smoke(version: str) -> None:
         port = sock.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
     with subprocess.Popen(
-        [scripts / "deltarag"],
+        [_script_path(scripts, "deltarag")],
         env={
             **os.environ,
             "DELTARAG_HOST": "127.0.0.1",
             "DELTARAG_PORT": str(port),
+            "DELTARAG_NO_BROWSER": "1",
             "BROWSER": "/usr/bin/true %s",
         },
     ) as server:
@@ -59,9 +68,10 @@ def smoke(version: str) -> None:
                 time.sleep(0.5)
             else:
                 raise RuntimeError("deltarag did not become healthy")
-            with urllib.request.urlopen(url + "/", timeout=5) as resp:
-                if b'id="root"' not in resp.read():
-                    raise RuntimeError("Studio not served")
+            if require_studio:
+                with urllib.request.urlopen(url + "/", timeout=5) as resp:
+                    if b'id="root"' not in resp.read():
+                        raise RuntimeError("Studio not served")
         finally:
             server.terminate()
             try:
@@ -74,6 +84,11 @@ def smoke(version: str) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version")
+    parser.add_argument(
+        "--skip-studio",
+        action="store_true",
+        help="Allow running smoke checks when frontend/dist is not bundled into the wheel.",
+    )
     args = parser.parse_args()
     os.environ["DELTARAG_HOME"] = str(Path.cwd() / "home")
-    smoke(args.version)
+    smoke(args.version, require_studio=not args.skip_studio)

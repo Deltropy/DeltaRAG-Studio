@@ -203,6 +203,8 @@ def test_version_command_does_not_start_studio(monkeypatch):
 
 
 def test_keychain_failure_writes_an_owner_only_file(tmp_path, monkeypatch):
+    import os
+
     from deltarag.cli import credentials
 
     monkeypatch.setenv("DELTARAG_HOME", str(tmp_path))
@@ -216,5 +218,23 @@ def test_keychain_failure_writes_an_owner_only_file(tmp_path, monkeypatch):
     credentials.save_key("https://example.test", "dr_test")
     path = tmp_path / "credentials" / "keys.json"
     assert path.is_file()
-    assert path.stat().st_mode & 0o777 == 0o600
+    if os.name == "nt":
+        assert not credentials.credential_file_has_broad_access()
+    else:
+        assert path.stat().st_mode & 0o777 == 0o600
     assert credentials.load_key("https://example.test") == "dr_test"
+
+
+def test_windows_icacls_broad_access_parser():
+    from deltarag.cli.credentials import _icacls_has_broad_access
+
+    owner_only = (
+        "C:\\Users\\alice\\.deltarag\\credentials\\keys.json DESKTOP\\alice:(F)\n\n"
+        "Successfully processed 1 files; Failed processing 0 files\n"
+    )
+    world_readable = (
+        "C:\\Users\\alice\\.deltarag\\credentials\\keys.json DESKTOP\\alice:(F)\n"
+        "                                                    BUILTIN\\Users:(RX)\n"
+    )
+    assert not _icacls_has_broad_access(owner_only)
+    assert _icacls_has_broad_access(world_readable)

@@ -7,10 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.11] - 2026-12-30
+
+### Added
+
+- Automated brand consistency checks across all seven READMEs, `pyproject.toml`, CLI defaults, frontend exports, HTML/PWA manifests, demo Compose files, and release workflows (`tests/brand.json`, `tests/test_brand_contract.py`, `frontend/src/lib/brand.test.ts`, `docs/BRAND_CHECKS.md`) (#88).
+- Windows CLI CI job (`windows-cli` on `windows-latest`) running the full CLI path/credential/sync/doctor/eval test suite plus an isolated wheel smoke test (`scripts/smoke_pypi.py`).
+- First-class research benchmarks for the `(change_fraction x layout_drift)` incremental cost boundary (`benchmarks/run_cost_boundary.py`, `docs/COST_BOUNDARY_2026-12-30.md`) and naive full-rebuild / fixed-window hash / FastCDC-only comparators (`benchmarks/run_formal_baselines.py`, `docs/FORMAL_BASELINES_2026-12-30.md`).
+- DR-DEP-02C through DR-DEP-02H field-level dependency benchmarks, derived evidence, and regression tests (#74, #75, #76, #77, #79, #80).
+
 ### Fixed
 
 - Deployment tooling pulls release images from `ghcr.io/deltropy/deltarag-studio`, matching `release.yml` (`ghcr.io/${{ github.repository }}`) after the repository moved to `Deltropy/DeltaRAG-Studio`. `deploy.sh`, `deploy.ps1`, `deploy_ops.ps1`, `compose.ghcr.yml`, every README's one-command Docker example and the deployment design note now use the new path, and `DELTARAG_IMAGE_REPO` overrides it. Auto-update and `--version` upgrades had failed to resolve `ghcr.io/deltarag-studio/deltarag` for v0.3.9 and v0.3.10, leaving deployments on v0.3.8 (or earlier).
-- Resolve official image tags through v0.3.8 in the original GHCR repository, including version-only rollback after a failed upgrade. Shell and PowerShell keep private mirrors and recorded image references intact, and count failed upgrades against the selected repository (#83).
+- Resolve official image tags through v0.3.8 in the original GHCR repository, including version-only rollback after a failed upgrade. Shell and PowerShell keep private mirrors and recorded image references intact, and count failed upgrades against the selected repository (#83, #84).
+- Align PyPI, GitHub Release, and Docker installation instructions via `scripts/release_channels.py`; require `DELTARAG_IMAGE` in packaged Compose bundles so a missing `.env` fails fast instead of silently falling back to `:latest`; bind single-container quick-start examples to `127.0.0.1:18080:8080` (#85, #86).
+- Protect fallback CLI credential files on Windows with owner-only `icacls` ACLs instead of POSIX `chmod`, update `deltarag doctor` broad-access detection for Windows, support `DELTARAG_NO_BROWSER=1` in `quickstart.py`, and resolve `.exe` entry points in `scripts/smoke_pypi.py`.
+- Route `svc.storage.append_chat_message` through `client.portal.call(...)` in `tests/test_extensions.py` to eliminate intermittent cross-event-loop `asyncio.Lock` failures in CI.
 
 ## [0.3.10] - 2026-12-24
 

@@ -74,7 +74,12 @@ def test_login_keeps_the_local_context_and_hides_the_key(tmp_path, monkeypatch, 
     secret_file = (tmp_path / "credentials" / "keys.json").read_text(encoding="utf-8")
     assert _KEY not in stored
     assert _KEY in secret_file
-    assert os.stat(tmp_path / "credentials" / "keys.json").st_mode & 0o777 == 0o600
+    if os.name == "nt":
+        from deltarag.cli.credentials import credential_file_has_broad_access
+
+        assert not credential_file_has_broad_access()
+    else:
+        assert os.stat(tmp_path / "credentials" / "keys.json").st_mode & 0o777 == 0o600
 
     who = _json(capsys, main(["--host", "https://kb.example.test", "--json", "whoami"]))
     assert who["authenticated"] is True

@@ -239,11 +239,13 @@ async def test_web_search_default_model_external_mcp_and_skills_e2e(
             json={"collection_name": "default", "title": "Msg Del Test"},
         ).json()
         cid = conv["conversation_id"]
-        saved_msg = await svc.storage.append_chat_message(
-            message_id="msg-del-1",
-            conversation_id=cid,
-            role="user",
-            content="Delete me please",
+        saved_msg = client.portal.call(
+            lambda: svc.storage.append_chat_message(
+                message_id="msg-del-1",
+                conversation_id=cid,
+                role="user",
+                content="Delete me please",
+            )
         )
         assert len(client.get(f"/api/v1/chat/conversations/{cid}/messages").json()) == 1
         del_msg_resp = client.delete(

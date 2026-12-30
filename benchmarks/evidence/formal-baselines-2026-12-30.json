@@ -1,0 +1,78 @@
+{
+  "benchmark": "formal_incremental_baselines",
+  "repeats": 2,
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "pdf_five_revisions": {
+    "naive_full_rebuild": {
+      "median_updates_ms": 849.11,
+      "update_pages_reparsed": 205,
+      "update_pages_skipped": 0,
+      "update_embedded_items": 448,
+      "all_revision_checks_passed": true,
+      "v1_snapshot_preserved": true
+    },
+    "hash_fixed_window": {
+      "median_updates_ms": 694.3,
+      "update_pages_reparsed": 205,
+      "update_pages_skipped": 0,
+      "update_embedded_items": 14,
+      "all_revision_checks_passed": true,
+      "v1_snapshot_preserved": true
+    },
+    "fastcdc_hash_only": {
+      "median_updates_ms": 680.42,
+      "update_pages_reparsed": 205,
+      "update_pages_skipped": 0,
+      "update_embedded_items": 14,
+      "all_revision_checks_passed": true,
+      "v1_snapshot_preserved": true
+    },
+    "deltarag_incremental": {
+      "median_updates_ms": 310.13,
+      "update_pages_reparsed": 7,
+      "update_pages_skipped": 198,
+      "update_embedded_items": 14,
+      "all_revision_checks_passed": true,
+      "v1_snapshot_preserved": true
+    }
+  },
+  "head_insertion_cascade": {
+    "naive_full_rebuild": {
+      "median_ms": 24.15,
+      "chunks_reused": 0,
+      "chunks_shifted": 0,
+      "chunks_inserted": 13,
+      "chunks_expired": 13,
+      "reuse_ratio": 0.0,
+      "embedded_items": 14
+    },
+    "hash_fixed_window": {
+      "median_ms": 21.41,
+      "chunks_reused": 0,
+      "chunks_shifted": 0,
+      "chunks_inserted": 18,
+      "chunks_expired": 18,
+      "reuse_ratio": 0.0,
+      "embedded_items": 18
+    },
+    "fastcdc_hash_only": {
+      "median_ms": 10.72,
+      "chunks_reused": 12,
+      "chunks_shifted": 0,
+      "chunks_inserted": 1,
+      "chunks_expired": 1,
+      "reuse_ratio": 0.9231,
+      "embedded_items": 1
+    },
+    "deltarag_incremental": {
+      "median_ms": 9.97,
+      "chunks_reused": 12,
+      "chunks_shifted": 0,
+      "chunks_inserted": 1,
+      "chunks_expired": 1,
+      "reuse_ratio": 0.9231,
+      "embedded_items": 1
+    }
+  }
+}
