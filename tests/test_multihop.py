@@ -280,7 +280,8 @@ EXTRA_SECTION_TOKEN 只在预算足够时出现。
             return await original(query)
 
         embedder.embed_query = _count
-        frozen = datetime(2027, 1, 1, tzinfo=UTC)
+        # Freeze after all writes are visible, while the 2099 revision is still staged.
+        frozen = staged.committed_at
         scoped = await svc.search(
             collection_name="policies",
             query="ORCHID_SCOPE",
