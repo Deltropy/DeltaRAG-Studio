@@ -45,6 +45,35 @@ Codex CLI 可复制 Studio「设置 → MCP」里的安装命令。命令使用�
 `--bearer-token-env-var DELTARAG_API_KEY`。在启动 Codex 的环境中设置该变量，
 配置后开启新会话以重新连接并发现工具。若从 Docker 部署接入，使用实际发布的 Studio 端口。
 
+## 按版本属性过滤单集合文本
+
+`search_latest`、`time_travel_search` 和 `routed_search` 的 `tools/list` 输入 Schema
+包含可选对象 `metadata_filter`。以下是 `time_travel_search` 的 `arguments` 示例：
+
+```json
+{
+  "collection": "default",
+  "query": "报销政策",
+  "at_time": "2025-06-01T00:00:00Z",
+  "as_known_at": "2025-07-01T00:00:00Z",
+  "metadata_filter": {
+    "dept": {"in": ["finance", "audit"]},
+    "published_on": {"gte": "2025-01-01", "lt": "2025-06-01"}
+  }
+}
+```
+
+- 各字段同时满足才匹配。关键词用 `eq` 或 `in`；日期用 `gte`（含）和 `lt`（不含）。
+  属性来自对应可见版本，不是今天的文档。同一业务时点如有回溯修订，可改变 `as_known_at` 核对当时的记录。
+- 查当前版本时去掉两个时间字段，调用 `search_latest`。属性过滤先于候选截断、`min_score` 和 `max_per_doc`。
+  缺少属性或无匹配返回空 `results`。省略过滤、传 `null` 或 `{}` 均保留原有检索行为。
+- 非空条件只支持单数 `collection` 和非空文本。不传 `collections`（即使只有一个名称）、附件或本地图片。
+  `routed_search` 需要支持属性过滤的路由引擎（DR-MF-02）；`auto` 选择 `corpus_hybrid`，
+  也可显式指定 `corpus_hybrid`。不支持章节下钻、混合路由、版本比较、意图分路或大纲重排。
+- 三个工具拒绝未声明的参数（例如 `metadata_filters`）。非法过滤或不支持的组合返回工具错误
+  `invalid_argument`，不能当作空命中，也不要删除条件重试。权限要求不变，属性条件不代表授权。
+  旧服务可能忽略未知参数；客户端应检查工具 Schema，服务升级时避免混用未支持该字段的实例。
+
 ## 用官方 Python SDK 查询
 
 示例可用仓库锁定的 MCP SDK 2.3.0 运行。设置 `DELTARAG_MCP_URL`（包含 `/mcp`）、

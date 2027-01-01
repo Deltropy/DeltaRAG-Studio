@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import inspect
 import json
 from contextvars import ContextVar
 from datetime import datetime
 from functools import wraps
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import uvicorn
 
@@ -48,6 +49,7 @@ from deltarag.interfaces.catalog_listing import (
 from deltarag.interfaces.mcp_access import MCP_TOOL_SCOPES, authorize_mcp_tool
 from deltarag.interfaces.mcp_routed_output import routed_tool_payload
 from deltarag.interfaces.request_tenant import scoped_mcp_call
+from deltarag.metadata_filter import parse_filter
 from deltarag.models import (
     ConcurrencyConflictError,
     FusionMode,
@@ -132,7 +134,44 @@ def _tool_call(func):
     return scoped_mcp_call(run)
 
 
-mcp = _MCPServer(
+class _SearchServer(_MCPServer):
+    async def call_tool(self, name, arguments, *args, **kwargs):
+        # Both SDKs can discard extra arguments or decode JSON strings before
+        # invoking the function. Check the wire keys before that lossy step.
+        if name in _SEARCH_ARGUMENTS:
+            if arguments.keys() - _SEARCH_ARGUMENTS[name]:
+                raise ToolError("invalid_argument: Unknown search argument. Check metadata_filter and tool schema.")
+            raw = arguments.get("metadata_filter")
+            if raw is not None and not isinstance(raw, dict):
+                raise ToolError("invalid_argument: metadata_filter must be an object.")
+        return await super().call_tool(name, arguments, *args, **kwargs)
+
+
+_Filter = Annotated[
+    dict[str, Any] | None,
+    Field(description=(
+        "Versioned document attributes for single-collection text search. "
+        "Example: {\"dept\": {\"eq\": \"A\"}}. Use eq/in for keywords or gte/lt for dates."
+    )),
+]
+
+
+def _check_filter(
+    metadata_filter: dict | None, query: str, attachments: list[QueryAttachment] | None,
+    *, collections: list[str] | None = None, image_path: str | None = None,
+) -> None:
+    if not metadata_filter:
+        return
+    if not query.strip() or collections is not None or attachments or image_path:
+        raise ValueError("metadata_filter requires text and a single collection, without attachments or images.")
+    # Normalize errors at the MCP boundary; do not echo arbitrary keys or operands.
+    try:
+        parse_filter(metadata_filter)
+    except ValueError:
+        raise ValueError("Invalid metadata_filter predicate. Use eq/in for keywords or gte/lt for dates.") from None
+
+
+mcp = _SearchServer(
     "DeltaRAG",
     instructions=(
         f"DeltaRAG v{__version__} is an LLM-free incremental multimodal RAG engine with "
@@ -300,9 +339,11 @@ async def search_latest(
     max_per_doc: int | None = None,
     attachments: list[QueryAttachment] | None = None,
     ctx: Context | None = None,
+    metadata_filter: _Filter = None,
 ) -> str:
     """Search strictly against CURRENT active knowledge (0% superseded/future contamination).
 
+    Use metadata_filter only with text and a single collection (not collections).
     Supports federated multi-collection search (`collections=["kb1", "kb2"]`) and
     document-scoped filtering (`lineage_ids=[...]`, accepting either lineage_id or external_id).
     Optional `max_per_doc` limits repeated documents. Use `min_score` only with an evaluated
@@ -316,6 +357,7 @@ async def search_latest(
         MCP_TOOL_SCOPES["search_latest"][0], collections or [collection], host_file=bool(image_path),
     )
     check_query(query)
+    _check_filter(metadata_filter, query, attachments, collections=collections, image_path=image_path)
     if image_path and attachments:
         raise ValueError("Use attachments or a local image_path in one request.")
     media = await decode_query_media(svc.parser, attachments)
@@ -381,6 +423,7 @@ async def search_latest(
         )
 
     res = await svc.search(
+        metadata_filter=metadata_filter,
         collection_name=collection,
         query=query,
         image_bytes=media.images[0] if media.images else None,
@@ -464,9 +507,11 @@ async def routed_search(
     outline_rerank: bool | None = None,
     attachments: list[QueryAttachment] | None = None,
     ctx: Context | None = None,
+    metadata_filter: _Filter = None,
 ) -> str:
     """Retrieve evidence via hybrid search, versioned outline drilldown, or both.
 
+    With metadata_filter, use single-collection text in auto or corpus_hybrid only.
     Auto blends long single-document queries. Set intent_routing to try separate
     body and outline routing for text queries with a single document selector.
     Set outline_rerank for optional model-selected, source-verified chapter citations.
@@ -481,6 +526,11 @@ async def routed_search(
     check_query(query)
     if request is not None:
         enforce_demo_rate_limit(svc, request, bucket="search")
+    _check_filter(metadata_filter, query, attachments)
+    # A pre-DR-MF-02 request model silently drops unknown fields. Never
+    # let a mixed-version deployment turn a filtered call into a broad one.
+    if metadata_filter and "metadata_filter" not in RoutedSearchRequest.model_fields:
+        raise ValueError("metadata_filter requires routed search support (DR-MF-02).")
     media = await decode_query_media(svc.parser, attachments)
     if len(media.images) > 1:
         raise ValueError("Routed search accepts one visual. Use search_latest or time_travel_search for multiple visuals.")
@@ -489,6 +539,7 @@ async def routed_search(
         image_bytes=media.images[0] if media.images else None,
         request=RoutedSearchRequest(
             query=media.with_query(query),
+            **({"metadata_filter": metadata_filter} if metadata_filter else {}),
             route_mode=route_mode,
             **({"intent_routing": intent_routing} if intent_routing is not None else {}),
             **({"outline_rerank": outline_rerank} if outline_rerank is not None else {}),
@@ -530,9 +581,11 @@ async def time_travel_search(
     historical_tree_boost: bool | None = None,
     attachments: list[QueryAttachment] | None = None,
     ctx: Context | None = None,
+    metadata_filter: _Filter = None,
 ) -> str:
     """True Bi-Temporal Search: query knowledge valid at `at_time` (ISO-8601 business time).
 
+    Use metadata_filter only with text and a single collection (not collections).
     Supports multi-collection search (`collections`) and file-scoped filtering (`lineage_ids`),
     plus optional `as_known_at` transaction audit time and `historical_tree_boost` ranking.
     Accepts base64 attachments with the same format as search_latest. Use an empty query for image-only search.
@@ -543,6 +596,7 @@ async def time_travel_search(
         MCP_TOOL_SCOPES["time_travel_search"][0], collections or [collection],
     )
     check_query(query)
+    _check_filter(metadata_filter, query, attachments, collections=collections)
     ts_v = datetime.fromisoformat(at_time)
     ts_tx = datetime.fromisoformat(as_known_at) if as_known_at else None
     if collections or attachments:
@@ -600,6 +654,7 @@ async def time_travel_search(
         )
 
     res = await svc.search(
+        metadata_filter=metadata_filter,
         collection_name=collection,
         query=query,
         temporal_mode="point_in_time",
@@ -743,6 +798,12 @@ async def list_files(
         svc, collection, include_deleted=include_deleted, limit=limit, offset=offset,
     )
     return json.dumps(listing, ensure_ascii=False, indent=2)
+
+
+_SEARCH_ARGUMENTS = {
+    tool.__name__: set(inspect.signature(tool).parameters) - {"ctx"}
+    for tool in (search_latest, time_travel_search, routed_search)
+}
 
 
 def main() -> None:
