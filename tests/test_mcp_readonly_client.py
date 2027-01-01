@@ -22,6 +22,7 @@ from mcp.client.streamable_http import streamable_http_client
 from deltarag.config import DeltaRAGConfig
 from deltarag.engine.service import DeltaRAGService
 from deltarag.interfaces.api import create_app
+from deltarag.models import RoutedSearchRequest
 
 
 @pytest_asyncio.fixture(params=["sqlite", "postgres"])
@@ -380,3 +381,189 @@ async def test_request_budgets_over_http_and_mcp(query_config, monkeypatch):
         assert ordinary.status_code == 200, ordinary.text
         assert any(hit["chunk"]["external_id"] == "manual.txt" for hit in ordinary.json()["hits"])
         assert queries == ["Orchid warehouse"]
+
+
+_PAST = "2021-01-01T00:00:00+00:00"
+_FILTER = {"dept": {"eq": "A"}}
+_QUERY = {"query": "ORCHID_FILTER", "collection": "default"}
+_TOOLS = ("search_latest", "time_travel_search", "routed_search")
+
+
+@asynccontextmanager
+async def filtered_studio(config):
+    async with studio_url(config) as url, httpx.AsyncClient(
+        base_url=url, trust_env=False, timeout=20,
+    ) as rest:
+        register = await rest.post("/api/v1/auth/register", json={
+            "email": "owner@example.test", "username": "owner", "password": "local-test-password",
+        })
+        rest.headers["Authorization"] = "Bearer " + register.raise_for_status().json()["token"]
+
+        async def key(*scopes):
+            response = await rest.post("/api/v1/workspaces/default/api-keys", json={
+                "name": "Read " + scopes[-1], "scopes": scopes,
+            })
+            return response.raise_for_status().json()["plaintext"]
+
+        async def put(name, **fields):
+            response = await rest.post("/api/v1/collections/default/documents/upsert-text", json={
+                "external_id": name, "content": f"ORCHID_FILTER document {name}",
+                "valid_from": "2020-01-01T00:00:00Z", **fields,
+            })
+            return response.raise_for_status().json()
+
+        async with query_client(url, await key("search:read", "time_travel:read")) as client:
+            yield client, put, key, url
+
+
+async def test_mcp_filter_schema_and_results(query_config):
+    async with filtered_studio(query_config) as (client, put, _, _):
+        docs = {d: await put(d + ".md", metadata={"dept": d, "day": "2024-03-01"}) for d in "AB"}
+        schemas = {tool.name: tool.input_schema for tool in (await client.list_tools()).tools}
+        for tool in _TOOLS:
+            schema = schemas[tool]
+            field = schema["properties"]["metadata_filter"]
+            assert any(t["type"] == "object" for t in field["anyOf"])
+            assert "metadata_filter" not in schema.get("required", [])
+            args = dict(_QUERY)
+            if tool == "time_travel_search":
+                args["at_time"] = _PAST
+            for empty in ({}, {"metadata_filter": None}, {"metadata_filter": {}}):
+                payload = json.loads(tool_text(await client.call_tool(tool, {**args, **empty})))
+                assert {r["lineage_id"] for r in payload["results"]} == {d["lineage_id"] for d in docs.values()}
+            if tool == "routed_search" and "metadata_filter" not in RoutedSearchRequest.model_fields:
+                result = await client.call_tool(tool, {**args, "metadata_filter": _FILTER})
+                assert "invalid_argument: metadata_filter requires routed search support" in tool_text(result, denied=True)
+                continue
+            for filt, expected in [
+                (_FILTER, "A"),
+                ({"dept": {"in": ["Z", "B"]}, "day": {"gte": "2024-03-01", "lt": "2024-04-01"}}, "B"),
+                ({"dept": {"eq": "Z"}}, ""),
+                ({"absent": {"eq": "A"}}, ""),
+                ({"day": {"lt": "2024-03-01"}}, ""),
+                (_FILTER, "A"),
+            ]:
+                result = await client.call_tool(tool, {**args, "metadata_filter": filt})
+                body = json.loads(tool_text(result))
+                assert {(r["collection"], r["lineage_id"], r["version"]) for r in body["results"]} == {
+                    ("default", docs[d]["lineage_id"], docs[d]["version"]) for d in expected
+                }
+                if tool == "routed_search":
+                    assert not body["drilldown"]
+                    assert body["routing"]["selected_mode"] == "corpus_hybrid"
+                    assert body["routing"]["routing_reason"] == "metadata_filter"
+            scoped = {**args, "lineage_ids": [docs["B"]["lineage_id"]], "metadata_filter": _FILTER}
+            assert not json.loads(tool_text(await client.call_tool(tool, scoped)))["results"]
+
+
+async def test_mcp_filter_refusals_and_permissions(query_config, monkeypatch):
+    def no_media(*args, **kwargs):
+        pytest.fail("unsupported media must be rejected before decoding")
+
+    monkeypatch.setattr("deltarag.interfaces.mcp_server.decode_query_media", no_media)
+    async with filtered_studio(query_config) as (client, _, key, url):
+        for tool in _TOOLS:
+            args = dict(_QUERY, metadata_filter=_FILTER)
+            if tool == "time_travel_search":
+                args["at_time"] = _PAST
+            for bad in (
+                "not-an-object", [], {"dept": {}}, {"dept": {"in": []}},
+                {"dept": {"contains": "private-value"}}, {"date": {"gte": "2024-02-30"}},
+                {"dept": {"eq": "A", "lt": "2025-01-01"}},
+                {f"field{i}": {"eq": "A"} for i in range(17)},
+            ):
+                result = await client.call_tool(tool, {**args, "metadata_filter": bad})
+                error = tool_text(result, denied=True)
+                assert "invalid_argument:" in error and "metadata_filter" in error
+                assert "private-value" not in error
+            for typo in ("metadata_filters", "metadataFilter"):
+                typo_args = {k: v for k, v in args.items() if k != "metadata_filter"}
+                result = await client.call_tool(tool, {**typo_args, typo: _FILTER})
+                assert "invalid_argument:" in tool_text(result, denied=True)
+            for option in (
+                {"query": " "}, {"collections": []}, {"collections": ["default"]},
+                {"attachments": [{"filename": "x.txt", "data_base64": "!!!!"}]},
+                {"structural_hop": True},
+            ):
+                result = await client.call_tool(tool, {**args, **option})
+                error = tool_text(result, denied=True)
+                assert "invalid_argument:" in error and "metadata_filter" in error
+        async with query_client(url, await key("search:read")) as current:
+            history = {**_QUERY, "at_time": _PAST, "metadata_filter": _FILTER}
+            denied = await current.call_tool("time_travel_search", history)
+            assert "forbidden:" in tool_text(denied, denied=True)
+            image = {**_QUERY, "image_path": "not-a-file", "metadata_filter": _FILTER}
+            denied = await current.call_tool("search_latest", image)
+            assert "forbidden:" in tool_text(denied, denied=True)
+        async with query_client(url, await key("docs:read")) as docs:
+            for tool in ("search_latest", "routed_search"):
+                denied = await docs.call_tool(tool, dict(_QUERY, metadata_filter=_FILTER))
+                assert "forbidden:" in tool_text(denied, denied=True)
+
+
+async def test_mcp_filter_historical_correction(query_config):
+    async with filtered_studio(query_config) as (client, put, _, _):
+        original = await put("policy.md", metadata={"dept": "A"})
+        corrected = await put("policy.md", metadata={"dept": "B"})
+        assert original["lineage_id"] == corrected["lineage_id"]
+        for revision, dept in ((original, "A"), (corrected, "B")):
+            for value in "AB":
+                args = dict(
+                    _QUERY, at_time=_PAST, as_known_at=revision["committed_at"],
+                    metadata_filter={"dept": {"eq": value}},
+                )
+                body = json.loads(tool_text(await client.call_tool("time_travel_search", args)))
+                assert {row["version"] for row in body["results"]} == (
+                    {revision["version"]} if value == dept else set()
+                )
+        args = dict(_QUERY, at_time="2019-01-01T00:00:00Z", metadata_filter=_FILTER)
+        assert not json.loads(tool_text(await client.call_tool("time_travel_search", args)))["results"]
+        latest = dict(_QUERY, metadata_filter={"dept": {"eq": "B"}})
+        inherited = await put("policy.md", content="ORCHID_FILTER updated policy", valid_from="2022-01-01T00:00:00Z")
+        body = json.loads(tool_text(await client.call_tool("search_latest", latest)))
+        assert {row["version"] for row in body["results"]} == {inherited["version"]}
+        await put("policy.md", valid_from="2023-01-01T00:00:00Z", metadata={})
+        assert not json.loads(tool_text(await client.call_tool("search_latest", latest)))["results"]
+
+
+async def test_mcp_filter_before_top_k_and_threshold(query_config):
+    async with filtered_studio(query_config) as (client, put, _, _):
+        target = await put("target.md", content="Background ORCHID_FILTER notes", metadata={"dept": "A"})
+        for i in range(101):
+            await put(f"noise-{i}.md", content="ORCHID_FILTER", metadata={"dept": "B"})
+
+        async def latest(**options):
+            result = await client.call_tool("search_latest", dict(_QUERY, top_k=1, **options))
+            return json.loads(tool_text(result))
+
+        assert (await latest())["results"][0]["lineage_id"] != target["lineage_id"]
+        found = await latest(metadata_filter=_FILTER, max_per_doc=1)
+        assert [r["lineage_id"] for r in found["results"]] == [target["lineage_id"]]
+        assert found["candidate_count"] == 1
+        below = await latest(metadata_filter=_FILTER, min_score=found["best_score"] + 10)
+        assert not below["results"] and below["abstention_reason"] == "below_min_score"
+        assert below["candidate_count"] == 1 and below["above_threshold_count"] == 0
+        empty = await latest(metadata_filter={"dept": {"eq": "Z"}})
+        assert not empty["results"] and empty["abstention_reason"] == "no_candidates"
+        assert empty["candidate_count"] == 0
+
+
+async def test_mcp_filter_routed_combinations(query_config):
+    async with filtered_studio(query_config) as (client, put, _, _):
+        doc = await put("guide.md", metadata={"dept": "A"})
+        args = dict(_QUERY, lineage_id=doc["lineage_id"], metadata_filter=_FILTER)
+        for option in (
+            {"route_mode": "blended"}, {"route_mode": "tree_drilldown"},
+            {"version_a": 1}, {"section_path": "Access"}, {"temporal_mode": "timeline_diff"},
+            {"intent_routing": True}, {"outline_rerank": True}, {"merge_evidence": True},
+        ):
+            result = await client.call_tool("routed_search", {**args, **option})
+            error = tool_text(result, denied=True)
+            assert "invalid_argument:" in error and "metadata_filter" in error
+        result = await client.call_tool("routed_search", dict(args, route_mode="corpus_hybrid"))
+        if "metadata_filter" not in RoutedSearchRequest.model_fields:
+            assert "DR-MF-02" in tool_text(result, denied=True)
+        else:
+            body = json.loads(tool_text(result))
+            assert {r["lineage_id"] for r in body["results"]} == {doc["lineage_id"]}
+            assert body["routing"]["routing_reason"] == "explicit_mode"
